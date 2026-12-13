@@ -1,11 +1,24 @@
 import { Link, useLocation } from 'react-router-dom'
 
 import ContactLink from '@/components/ContactLink'
-import { brandForPath } from '@/data/brand'
+import { linkKind, pathOf } from '@/content/chrome'
+import { useBrand, useIsHidden, useNavigation, useSettings } from '@/content/store'
+import type { MenuLink } from '@/content/types'
+
+function FooterLink({ link }: { link: MenuLink }) {
+  const kind = linkKind(link.to)
+  if (kind === 'contact') return <ContactLink>{link.label}</ContactLink>
+  if (kind === 'page') return <Link to={link.to}>{link.label}</Link>
+  if (kind === 'web') return <a href={link.to} target="_blank" rel="noreferrer">{link.label}</a>
+  return <a href={link.to}>{link.label}</a>
+}
 
 export default function SiteFooter() {
   const location = useLocation()
-  const brand = brandForPath(location.pathname)
+  const brand = useBrand(location.pathname)
+  const navigation = useNavigation()
+  const { general, contact } = useSettings()
+  const isHidden = useIsHidden()
 
   return (
     <footer className="site-footer">
@@ -14,37 +27,32 @@ export default function SiteFooter() {
           <Link to="/" className="footer-brand" aria-label={`${brand.alt} home`}>
             <img src={brand.src} alt={brand.alt} />
           </Link>
-          <p>A Saudi integrated business solutions company combining human capital, technical services, ICT and technology-enabled delivery.</p>
+          {general.description ? <p>{general.description}</p> : null}
         </div>
         <div className="footer-links">
-          <div>
-            <p className="footer-label">Explore</p>
-            <Link to="/about">About</Link>
-            <Link to="/what-we-do/hcm">Solutions</Link>
-            <Link to="/insights">Insights</Link>
-            <Link to="/insights/stories">Success Stories</Link>
-            <Link to="/what-we-do/industries">Industries</Link>
-            <Link to="/about#about-presence">Global Presence</Link>
-            <Link to="/vacancies">Careers</Link>
-          </div>
-          <div>
-            <p className="footer-label">Business Areas</p>
-            <Link to="/what-we-do/hcm">Idarat HCM</Link>
-            <Link to="/what-we-do/tso">Idarat TSO</Link>
-            <Link to="/what-we-do/ict">Identiti ICT</Link>
-          </div>
-          <div>
-            <p className="footer-label">Contact</p>
-            <ContactLink>Contact Us</ContactLink>
-            <a href="mailto:info@sisglobal.com">info@sisglobal.com</a>
-            <a href="https://www.linkedin.com/company/sis-global-hq" target="_blank" rel="noreferrer">LinkedIn</a>
-            <a href="https://www.facebook.com/saudiintelligentsolutions" target="_blank" rel="noreferrer">Facebook</a>
-          </div>
+          {navigation.footer.map((column) =>
+            column.visible === false ? null : (
+              <div key={column.id}>
+                <p className="footer-label">{column.title}</p>
+                {column.links.map((link) =>
+                  link.visible === false || isHidden(pathOf(link.to)) ? null : <FooterLink key={link.id} link={link} />,
+                )}
+                {column.contact && contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : null}
+                {column.contact
+                  ? contact.social.map((item) => (
+                      <a key={item.id} href={item.url} target="_blank" rel="noreferrer">{item.label}</a>
+                    ))
+                  : null}
+              </div>
+            ),
+          )}
         </div>
       </div>
-      <div className="container legal">
-        <span>© 2026 SIS Global. All rights reserved.</span>
-      </div>
+      {general.legal ? (
+        <div className="container legal">
+          <span>{general.legal}</span>
+        </div>
+      ) : null}
     </footer>
   )
 }

@@ -22,7 +22,7 @@ function shortestRotation(from: number, to: number) {
   return from + delta
 }
 
-export default function StoryDial({ items }: { items: StoryItem[] }) {
+export default function StoryDial({ items, title = 'Our Story' }: { items: StoryItem[]; title?: string }) {
   const root = useRef<HTMLDivElement>(null)
   const wheel = useRef<HTMLDivElement>(null)
   const ticks = useRef<HTMLButtonElement[]>([])
@@ -206,7 +206,7 @@ export default function StoryDial({ items }: { items: StoryItem[] }) {
 
   return (
     <div ref={root} className="about-dial">
-      <h2>Our Story</h2>
+      <h2>{title}</h2>
       <div className="about-dial-board">
         <button
           className="about-dial-nav"
@@ -232,11 +232,12 @@ export default function StoryDial({ items }: { items: StoryItem[] }) {
           <Arrow dir="right" />
         </button>
       </div>
-      <div className="about-dial-stage" tabIndex={0} aria-label="Our Story timeline">
+      <div className="about-dial-stage" tabIndex={0} aria-label={`${title} timeline`}>
         <div ref={wheel} className="about-dial-wheel">
           {items.map((entry, index) => (
             <button
-              key={`${entry.year}-${entry.title}`}
+              // By position: two milestones may share a year and a title.
+              key={index}
               ref={(node) => {
                 if (node) ticks.current[index] = node
               }}

@@ -1,4 +1,5 @@
 import { createContext, useContext, useRef } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import iso14001 from '@/assets/certs/iso-14001.png'
@@ -15,29 +16,29 @@ import LogoMarquee from '@/components/LogoMarquee'
 import type { LogoItem } from '@/components/LogoMarquee'
 import StatisticsBar from '@/components/StatisticsBar'
 import { SurfaceBand, createSurfaceTones } from '@/components/SurfaceBand'
-import { brandLogo } from '@/data/brandLogos'
+import { ownerOf, serviceIds } from '@/content/workBlocks'
+import type { CtaBlock, PreviewBlock, SectionBlock, WorkBlock, WorkBrand, WorkBrandGroup, WorkGroup, WorkLine, WorkPage, WorkPartner } from '@/content/work'
+import { SERVICE_CTA_LABEL } from '@/content/workUpgrade'
 import type { CompanyProfile } from '@/data/companyProfiles'
 import { tsoClients } from '@/data/tsoClients'
 import { tsoPhoto } from '@/data/tsoImages'
-import type { TsoBlock } from '@/data/tsoPages'
 
-type SectionBlock = Extract<TsoBlock, { type: 'section' }>
-type CtaBlock = Extract<TsoBlock, { type: 'cta' }>
-type GroupBlock = NonNullable<SectionBlock['groups']>[number]
+/*
+ * Draws an Idarat TSO or Identiti ICT page from its blocks.
+ *
+ * Nothing here is decided by a block's wording. Where a block shows is its `service` (the overview, or
+ * the service it sits under); how a content block is arranged is its `layout`; and every part a block
+ * holds is drawn: the layout places the parts it has a place for, and the rest follow underneath.
+ */
 
-export type WorkPageSection = {
-  id: string
-  nav: string
-  eyebrow: string
-  title: string
-  lead: string
-  blocks: TsoBlock[]
-}
+export type WorkPageSection = WorkPage
 
 const ViewContext = createContext<{
   photo: (key: string) => string
   partners: LogoItem[]
+  /** Idarat TSO lays its picture cards out by their number; Identiti ICT always three across. */
   photoCards?: boolean
+  /** Show bullet points as a bullet list instead of numbered cards. */
   bulletLists?: boolean
 }>({
   photo: tsoPhoto,
@@ -50,11 +51,6 @@ function useView() {
   return useContext(ViewContext)
 }
 
-type Group =
-  | { kind: 'block'; block: TsoBlock }
-  | { kind: 'offers'; blocks: SectionBlock[] }
-  | { kind: 'service'; index: number; lead: SectionBlock; parts: TsoBlock[] }
-
 const certs = [
   { code: 'ISO 45001', label: 'Occupational Health & Safety', logo: iso45001 },
   { code: 'ISO 14001', label: 'Environmental Management', logo: iso14001 },
@@ -62,86 +58,6 @@ const certs = [
   { code: 'ISO 27001', label: 'Information Security Management', logo: iso27001 },
   { code: 'ISO 22301', label: 'Business Continuity Management', logo: iso22301 },
 ]
-
-function isSection(block: TsoBlock): block is SectionBlock {
-  return block.type === 'section'
-}
-
-function isOffer(block: TsoBlock) {
-  return block.type === 'section' && Boolean(block.chips && block.link)
-}
-
-function isEcosystem(block: { title?: string }) {
-  return block.title === 'Technology Ecosystem'
-}
-
-function isScope(block: { title?: string }) {
-  return block.title === 'Typical Solution Scope'
-}
-
-function ScopeBlock({ title, paragraphs }: { title: string; paragraphs: string[] }) {
-  return (
-    <div className="tso-scope">
-      <h2>{title}</h2>
-      <Prose paragraphs={paragraphs} />
-    </div>
-  )
-}
-
-function uniqueItems(items: string[]) {
-  const seen = new Set<string>()
-  return items.filter((item) => {
-    if (seen.has(item)) return false
-    seen.add(item)
-    return true
-  })
-}
-
-function ecosystemChips(block: SectionBlock) {
-  return uniqueItems([
-    ...(block.chips ?? []),
-    ...(block.groups ?? []).flatMap((group) => group.points ?? []),
-  ])
-}
-
-function isServicePart(block: TsoBlock) {
-  if (block.type === 'cta') return !block.title
-  return isSection(block) && !block.id && !block.steps && !block.why && !block.chips && !isEcosystem(block)
-}
-
-function groupBlocks(blocks: TsoBlock[]): Group[] {
-  const groups: Group[] = []
-  let index = 0
-  let serviceNo = 0
-
-  while (index < blocks.length) {
-    const block = blocks[index]
-    if (isOffer(block)) {
-      const offers: SectionBlock[] = []
-      while (index < blocks.length && isOffer(blocks[index])) {
-        offers.push(blocks[index] as SectionBlock)
-        index += 1
-      }
-      groups.push({ kind: 'offers', blocks: offers })
-      continue
-    }
-    if (isSection(block) && block.id) {
-      serviceNo += 1
-      const parts: TsoBlock[] = []
-      index += 1
-      while (index < blocks.length && isServicePart(blocks[index])) {
-        parts.push(blocks[index])
-        index += 1
-      }
-      groups.push({ kind: 'service', index: serviceNo, lead: block, parts })
-      continue
-    }
-    groups.push({ kind: 'block', block })
-    index += 1
-  }
-
-  return groups
-}
 
 function CtaLink({ label, topic }: { label: string; topic?: string }) {
   return (
@@ -151,141 +67,73 @@ function CtaLink({ label, topic }: { label: string; topic?: string }) {
   )
 }
 
-const workTitles = [
-  'Site survey and readiness verification',
-  'Installation to vendor specification',
-  'Commissioning and configuration',
-  'Integration and verification',
-]
-
-function polishStepCopy(copy: string) {
-  const text = copy.replace(/^[\s.,;:]+/, '').trim()
-  if (!text) return copy
-  return text[0].toUpperCase() + text.slice(1)
-}
-
-function splitWork(paragraphs: string[]) {
-  const lead: string[] = []
-  const items: { title: string; copy: string }[] = []
-
-  for (const paragraph of paragraphs) {
-    const title = workTitles.find((item) => paragraph.toLowerCase().startsWith(item.toLowerCase()))
-    if (title) items.push({ title, copy: polishStepCopy(paragraph.slice(title.length)) })
-    else lead.push(paragraph)
-  }
-
-  return { lead, items }
-}
-
-function WorkFaq({ title, paragraphs, heading = 'h3' }: { title: string; paragraphs: string[]; heading?: 'h2' | 'h3' }) {
-  const { lead, items } = splitWork(paragraphs)
-  const Heading = heading
-
-  return (
-    <div className="tso-work">
-      <Heading>{title}</Heading>
-      {lead.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-      <Steps items={items} vertical />
-    </div>
-  )
+function Paragraphs({ paragraphs }: { paragraphs: string[] }) {
+  return <>{paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</>
 }
 
 function Prose({ paragraphs }: { paragraphs: string[] }) {
   return (
     <div className="hcm-prose">
-      {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      <Paragraphs paragraphs={paragraphs} />
     </div>
   )
 }
 
-function PartnerFeature({
-  title,
-  paragraphs,
-  partner,
-}: {
-  title: string
-  paragraphs: string[]
-  partner: NonNullable<SectionBlock['partner']>
-}) {
+function PartnerFeature({ title, paragraphs, partner }: { title: string; paragraphs: string[]; partner: WorkPartner }) {
   const [lead, ...rest] = paragraphs
 
   return (
-    <article className="tso-partner">
+    <article className="tso-partner" aria-label={partner.name || undefined}>
       <header className="tso-partner-head">
         <div className="tso-partner-intro">
-          <img className="tso-partner-logo" src={partner.logo} alt={partner.name} />
-          <h2>{title}</h2>
-          <p>{lead}</p>
+          <img className="tso-partner-logo" src={partner.logo} alt={partner.logoAlt} />
+          {title ? <h2>{title}</h2> : null}
+          {lead ? <p>{lead}</p> : null}
         </div>
         <img className="tso-partner-badge" src={partner.badge} alt={partner.badgeAlt} />
       </header>
       {rest.length ? (
         <div className="tso-partner-copy">
-          {rest.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          <Paragraphs paragraphs={rest} />
         </div>
       ) : null}
     </article>
   )
 }
 
-function PhotoMedia({ id }: { id: string }) {
-  const { photo } = useView()
-  return (
-    <figure className="tso-media" data-curtain>
-      <img src={photo(id)} alt="" />
-    </figure>
-  )
-}
-
-function PointList({ points }: { points: string[] }) {
-  return <Cards items={points.map((title) => ({ title, copy: '' }))} />
-}
-
-function EcoChips({ items }: { items: string[] }) {
+/** Brands in a row: the logo where one is set, the name otherwise. */
+function BrandRow({ items }: { items: WorkBrand[] }) {
   return (
     <div className="tso-eco-chips">
-      {items.map((item) => {
-        const src = brandLogo(item)
-        return src ? (
-          <span key={item} className="is-logo" title={item}>
-            <img src={src} alt={item} />
+      {items.map((item, index) =>
+        item.logo ? (
+          <span key={index} className="is-logo" title={item.name}>
+            <img src={item.logo} alt={item.logoAlt ?? item.name} />
           </span>
         ) : (
-          <span key={item}>{item}</span>
-        )
-      })}
+          <span key={index}>{item.name}</span>
+        ),
+      )}
     </div>
   )
 }
 
-function hasEcoGroups(block: SectionBlock) {
-  return Boolean(block.groups?.some((group) => group.title && group.points?.length))
+function Tags({ items }: { items: string[] }) {
+  return <BrandRow items={items.map((name) => ({ name }))} />
 }
 
-function EcoGroups({ groups }: { groups: GroupBlock[] }) {
+function Brands({ groups }: { groups: WorkBrandGroup[] }) {
+  if (!groups.some((group) => group.title)) return <BrandRow items={groups.flatMap((group) => group.items)} />
   return (
     <div className="tso-eco">
       {groups.map((group, index) => (
-        <div key={group.title || index} className="tso-eco-group">
+        <div key={index} className="tso-eco-group">
           {group.title ? <h3>{group.title}</h3> : null}
-          {group.points?.length ? <EcoChips items={group.points} /> : null}
+          <BrandRow items={group.items} />
         </div>
       ))}
     </div>
   )
-}
-
-function EcoBody({ block }: { block: SectionBlock }) {
-  if (hasEcoGroups(block)) return <EcoGroups groups={block.groups!} />
-  const chips = ecosystemChips(block)
-  return chips.length ? <EcoChips items={chips} /> : null
-}
-
-function partnerTiles(groups: GroupBlock[]) {
-  const points = groups.flatMap((group) => group.points ?? [])
-  if (!points.length) return false
-  const average = points.reduce((total, point) => total + point.length, 0) / points.length
-  return average <= 28
 }
 
 function labeledPoint(point: string) {
@@ -299,25 +147,8 @@ function labeledPoint(point: string) {
   )
 }
 
-function GroupList({ title, groups }: { title?: string; groups: GroupBlock[] }) {
-  const featured = groups.some((group) => group.copy || group.paragraphs?.length)
-  const titled = groups.some((group) => group.title)
-  const asCards = featured || (titled && !partnerTiles(groups))
-
-  if (!asCards) {
-    return (
-      <div className="tso-eco">
-        {title ? <h2>{title}</h2> : null}
-        {groups.map((group, index) => (
-          <div key={group.title || index} className="tso-eco-group">
-            {group.title ? <h3>{group.title}</h3> : null}
-            {group.points?.length ? <EcoChips items={group.points} /> : null}
-          </div>
-        ))}
-      </div>
-    )
-  }
-
+function GroupList({ title, lead, groups }: { title?: string; lead?: string[]; groups: WorkGroup[] }) {
+  const pictured = groups.some((group) => group.image)
   return (
     <div className="tso-cards-wrap">
       {title ? (
@@ -325,12 +156,17 @@ function GroupList({ title, groups }: { title?: string; groups: GroupBlock[] }) 
           <h2>{title}</h2>
         </div>
       ) : null}
-      <ul className={`tso-cards is-groups${groups.length === 3 || (groups.length > 3 && groups.some((group) => group.image)) ? ' is-three' : ''}${groups.some((group) => group.image) ? ' is-product' : ''}`}>
+      {lead?.length ? (
+        <div className="tso-sub-lead">
+          <Paragraphs paragraphs={lead} />
+        </div>
+      ) : null}
+      <ul className={`tso-cards is-groups${groups.length === 3 || (groups.length > 3 && pictured) ? ' is-three' : ''}${pictured ? ' is-product' : ''}`}>
         {groups.map((group, index) => (
-          <li key={group.title} className={group.image ? 'tso-card is-product' : 'tso-card'}>
+          <li key={index} className={group.image ? 'tso-card is-product' : 'tso-card'}>
             {group.image ? (
               <div className="tso-card-media is-product">
-                <img src={group.image} alt="" />
+                <img src={group.image} alt={group.imageAlt ?? ''} />
               </div>
             ) : (
               <span className="tso-card-num">{String(index + 1).padStart(2, '0')}</span>
@@ -340,12 +176,12 @@ function GroupList({ title, groups }: { title?: string; groups: GroupBlock[] }) 
               {group.copy || group.paragraphs?.length ? (
                 <div className="tso-card-copy">
                   {group.copy ? <p>{group.copy}</p> : null}
-                  {group.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                  {group.paragraphs ? <Paragraphs paragraphs={group.paragraphs} /> : null}
                 </div>
               ) : null}
               {group.points?.length ? (
                 <ul className="tso-card-points">
-                  {group.points.map((point) => <li key={point}>{labeledPoint(point)}</li>)}
+                  {group.points.map((point, at) => <li key={at}>{labeledPoint(point)}</li>)}
                 </ul>
               ) : null}
             </div>
@@ -356,37 +192,13 @@ function GroupList({ title, groups }: { title?: string; groups: GroupBlock[] }) 
   )
 }
 
-function SectionExtras({ block }: { block: SectionBlock }) {
-  return (
-    <>
-      {block.chips?.length && !block.paragraphs?.length && !isEcosystem(block) ? <EcoChips items={block.chips} /> : null}
-      {block.points?.length ? <PointList points={block.points} /> : null}
-      {block.groups?.length && !isEcosystem(block) ? <GroupList groups={block.groups} /> : null}
-      {block.note && !block.link ? <p className="tso-section-note">{block.note}</p> : null}
-      {block.link ? (
-        <div className="tso-section-cta">
-          {block.note ? <p>{block.note}</p> : null}
-          <Link className="button button-primary" to={block.link.to}>
-            {block.link.label} <Arrow />
-          </Link>
-        </div>
-      ) : null}
-    </>
-  )
-}
-
-/** Entries that are a single line each: no description, link or picture to put in a card. */
-function isPlainList(items: NonNullable<SectionBlock['items']>) {
-  return items.every((item) => !item.copy && !item.href)
-}
-
 function BulletList({
   items,
   title,
   lead,
   heading: Heading = 'h3',
 }: {
-  items: NonNullable<SectionBlock['items']>
+  items: { title: string }[]
   title?: string
   lead?: string[]
   heading?: 'h2' | 'h3'
@@ -395,9 +207,9 @@ function BulletList({
     <div className={title ? 'tso-bullets' : 'tso-bullets is-untitled'}>
       {title ? <Heading>{title}</Heading> : null}
       <div className="tso-bullets-body">
-        {lead?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        {lead ? <Paragraphs paragraphs={lead} /> : null}
         <ul>
-          {items.map((item) => <li key={item.title}>{item.title}</li>)}
+          {items.map((item, index) => <li key={index}>{item.title}</li>)}
         </ul>
       </div>
     </div>
@@ -412,14 +224,14 @@ function Cards({
   heading = 'h3',
   grid = false,
 }: {
-  items: NonNullable<SectionBlock['items']>
+  items: WorkLine[]
   withPhoto?: boolean
   title?: string
   lead?: string[]
   heading?: 'h2' | 'h3'
   grid?: boolean
 }) {
-  const { photo, photoCards = true, bulletLists = false } = useView()
+  const { photo, photoCards = true } = useView()
   const scroller = useRef<HTMLUListElement>(null)
   const swipe = withPhoto && items.length > 1
   const ictGrid = grid && !photoCards
@@ -433,10 +245,6 @@ function Cards({
     const card = node.querySelector<HTMLElement>('.tso-card')
     const step = (card?.offsetWidth ?? 320) + 16
     node.scrollBy({ left: step * direction, behavior: 'smooth' })
-  }
-
-  if (bulletLists && !withPhoto && isPlainList(items)) {
-    return <BulletList items={items} title={title} lead={lead} heading={heading} />
   }
 
   return (
@@ -454,7 +262,7 @@ function Cards({
       ) : null}
       {lead?.length ? (
         <div className="tso-sub-lead">
-          {lead.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          <Paragraphs paragraphs={lead} />
         </div>
       ) : null}
       <ul ref={scroller} className={swipe ? `tso-cards is-swipe${grid ? ' is-service-grid' : ''}${three ? ' is-three' : ''}${five ? ' is-five' : ''}` : 'tso-cards'}>
@@ -464,7 +272,8 @@ function Cards({
           const to = path ?? (hash ? { hash } : undefined)
           const media = withPhoto ? (
             <div className="tso-card-media" data-curtain>
-              <img src={photo(path?.split('/').pop() || hash || item.title)} alt="" />
+              {/* A card without a picture of its own gets the stock picture, whatever its wording. */}
+              <img src={item.image ?? photo('card')} alt={item.imageAlt ?? ''} />
               <span>{String(index + 1).padStart(2, '0')}</span>
             </div>
           ) : (
@@ -480,7 +289,7 @@ function Cards({
             </div>
           )
           return (
-            <li key={item.title} className="tso-card">
+            <li key={index} className="tso-card">
               {to ? (
                 <Link className="tso-card-link" to={to} preventScrollReset={!path}>
                   {media}
@@ -500,155 +309,217 @@ function Cards({
   )
 }
 
-function htmlId(block: TsoBlock) {
-  if (block.type === 'section') return block.anchor
-  if (block.type === 'partners') return block.anchor
+/** Reasons, each with its button when it has one. */
+function Reasons({ items, light }: { items: WorkLine[]; light: boolean }) {
+  return (
+    <WhyFeature
+      light={light}
+      items={items.map((item) => ({
+        title: item.title,
+        copy: item.copy,
+        ...(item.cta && item.href ? { link: { label: item.cta, to: item.href } } : {}),
+      }))}
+    />
+  )
 }
 
-function BlockView({
-  block,
-  photoKey,
-  withPhoto = true,
-  introTitle,
-  profile,
-}: {
-  block: TsoBlock
-  photoKey: string
-  withPhoto?: boolean
-  introTitle?: string
-  profile?: CompanyProfile
-}) {
-  const { partners } = useView()
-  const anchor = htmlId(block)
-  if (block.type === 'prose') {
-    if (!withPhoto) {
-      return introTitle ? (
-        <IntroSplit title={introTitle}>
-          {block.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-          {profile ? <CompanyProfileLink profile={profile} /> : null}
+/** Bullet points: a bullet list on Identiti ICT pages, numbered cards on Idarat TSO pages. */
+function PointList({ points }: { points: string[] }) {
+  const { bulletLists = false } = useView()
+  const items = points.map((title) => ({ title, copy: '' }))
+  return bulletLists ? <BulletList items={items} /> : <Cards items={items} />
+}
+
+/** A partner's logo and badge on their own, for a block that is not laid out as a partner feature. */
+function PartnerBadge({ partner }: { partner: WorkPartner }) {
+  return (
+    <article className="tso-partner" aria-label={partner.name || undefined}>
+      <header className="tso-partner-head">
+        <div className="tso-partner-intro">
+          <img className="tso-partner-logo" src={partner.logo} alt={partner.logoAlt} />
+        </div>
+        <img className="tso-partner-badge" src={partner.badge} alt={partner.badgeAlt} />
+      </header>
+    </article>
+  )
+}
+
+/** Where a content block is drawn: on the overview, as the opening of a service, or inside a service. */
+type Placement = 'block' | 'lead' | 'part'
+
+/** The parts a block can hold besides its heading. A layout places some; the others follow in this order. */
+type Part = 'paragraphs' | 'chips' | 'brands' | 'steps' | 'why' | 'items' | 'points' | 'groups' | 'partner'
+
+/**
+ * The inside of a content block. The layout draws the parts it has a place for and says which ones it
+ * drew; every other part the block holds follows underneath, so nothing an editor adds is left out.
+ */
+function SectionBody({ block, placement }: { block: SectionBlock; placement: Placement }) {
+  const placed = new Set<Part>()
+  const title = block.title
+  const paragraphs = block.paragraphs ?? []
+  const prose = paragraphs.length ? <Prose paragraphs={paragraphs} /> : null
+  let head: ReactNode = null
+
+  const text = () => {
+    placed.add('paragraphs')
+    if (!title) return prose
+    // On an overview the heading keeps its place beside the text column even when the column is empty.
+    return placement === 'block' ? (
+      <IntroSplit title={title}>
+        {prose}
+        {null}
+      </IntroSplit>
+    ) : (
+      <IntroSplit title={title}>{prose}</IntroSplit>
+    )
+  }
+
+  switch (block.layout) {
+    case 'process':
+      placed.add('paragraphs').add('steps')
+      head = (
+        <div className="tso-work">
+          {title ? <h2>{title}</h2> : null}
+          <Paragraphs paragraphs={paragraphs} />
+          {block.steps?.length ? <Steps items={block.steps} vertical /> : null}
+        </div>
+      )
+      break
+    case 'scope':
+      placed.add('paragraphs')
+      head = (
+        <div className="tso-scope">
+          {title ? <h2>{title}</h2> : null}
+          {prose}
+        </div>
+      )
+      break
+    case 'ecosystem':
+      placed.add('paragraphs').add('brands')
+      head = title ? (
+        <IntroSplit title={title}>
+          {prose}
+          {block.brands?.length ? <Brands groups={block.brands} /> : null}
         </IntroSplit>
       ) : (
-        <Prose paragraphs={block.paragraphs} />
+        <>
+          {prose}
+          {block.brands?.length ? <Brands groups={block.brands} /> : null}
+        </>
       )
-    }
-    return (
-      <div className="tso-lead">
-        <PhotoMedia id={photoKey} />
-        <Prose paragraphs={block.paragraphs} />
-      </div>
-    )
+      break
+    case 'steps':
+    case 'steps-down':
+      placed.add('paragraphs').add('steps')
+      head = (
+        <>
+          {title ? <h2>{title}</h2> : null}
+          {prose}
+          {block.steps?.length ? <Steps items={block.steps} vertical={block.layout === 'steps-down'} /> : null}
+        </>
+      )
+      break
+    case 'reasons':
+    case 'reasons-light':
+      placed.add('paragraphs').add('why')
+      head = (
+        <>
+          {title ? <h2>{title}</h2> : null}
+          {prose}
+          {block.why?.length ? <Reasons items={block.why} light={block.layout === 'reasons-light'} /> : null}
+        </>
+      )
+      break
+    case 'photo-cards':
+      if (block.items?.length) {
+        placed.add('paragraphs').add('items')
+        head = <Cards title={title} heading="h2" lead={block.paragraphs} items={block.items} withPhoto grid />
+      } else head = text()
+      break
+    case 'cards':
+      placed.add('paragraphs').add('items')
+      head = (
+        <>
+          {title ? <IntroSplit title={title}>{prose}</IntroSplit> : prose}
+          {block.items?.length ? <Cards heading="h2" items={block.items} /> : null}
+        </>
+      )
+      break
+    case 'bullets':
+      if (block.items?.length) {
+        placed.add('paragraphs').add('items')
+        head = <BulletList items={block.items} title={title} lead={block.paragraphs} heading="h2" />
+      } else head = text()
+      break
+    case 'groups':
+      if (block.groups?.length) {
+        placed.add('paragraphs').add('groups')
+        head = <GroupList title={title} lead={block.paragraphs} groups={block.groups} />
+      } else head = text()
+      break
+    case 'partner':
+      if (block.partner && paragraphs.length) {
+        placed.add('paragraphs').add('partner')
+        head = <PartnerFeature title={title} paragraphs={paragraphs} partner={block.partner} />
+      } else head = text()
+      break
+    default:
+      head = text()
   }
 
-  if (block.type === 'stats') {
-    return <StatisticsBar items={block.items} label={block.title} />
-  }
-
-  if (block.type === 'certs') {
-    return (
-      <section className="work-block">
-        <h2>{block.title}</h2>
-        <div className="about-certs">
-          {certs.map((item) => (
-            <article key={item.code}>
-              <img src={item.logo} alt="" />
-              <h3>{item.code}</h3>
-              <p>{item.label}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-    )
-  }
-
-  if (block.type === 'partners') {
-    return (
-      <section id={anchor} className={anchor ? 'work-block hcm-trust tso-anchor' : 'work-block hcm-trust'}>
-        <h2 className="logo-strip-label">{block.title}</h2>
-        <LogoMarquee items={partners} />
-      </section>
-    )
-  }
-
-  if (block.type === 'cta') {
-    return (
-      <CtaBand
-        block={block}
-        stacked={photoKey !== 'overview'}
-      />
-    )
-  }
-
-  if (block.steps) {
-    return (
-      <section id={anchor} className={anchor ? 'work-block tso-anchor' : 'work-block'}>
-        {block.title ? <h2>{block.title}</h2> : null}
-        {block.paragraphs?.length ? <Prose paragraphs={block.paragraphs} /> : null}
-        <Steps items={block.steps} />
-      </section>
-    )
-  }
-
-  if (block.why) {
-    return (
-      <section id={anchor} className={anchor ? 'work-block tso-anchor' : 'work-block'}>
-        <h2>{block.title}</h2>
-        <WhyFeature
-          items={block.why}
-          light={
-            photoKey !== 'hardware' &&
-            (block.title.startsWith('Why Identiti ICT') || block.title.startsWith('Why Idarat HCM'))
-          }
-        />
-      </section>
-    )
-  }
-
-  if (block.items) {
-    const pictured = block.items.some((item) => item.href)
-    const swipe = pictured && block.items.length > 1
-    const grid = pictured && !block.id
-    return (
-      <section id={anchor} className={anchor ? 'work-block tso-anchor' : 'work-block'}>
-        {!swipe && block.title ? (
-          <IntroSplit title={block.title}>
-            {block.paragraphs?.length ? <Prose paragraphs={block.paragraphs} /> : null}
-          </IntroSplit>
-        ) : null}
-        <Cards
-          title={swipe ? block.title : undefined}
-          heading="h2"
-          lead={swipe ? block.paragraphs : undefined}
-          items={block.items}
-          withPhoto={pictured}
-          grid={grid}
-        />
-        <SectionExtras block={block} />
-      </section>
-    )
-  }
+  const rest = (part: Part) => !placed.has(part)
 
   return (
-    <section id={anchor} className={anchor ? 'work-block tso-anchor' : 'work-block'}>
-      {block.title === 'How We Work' && block.paragraphs?.length ? (
-        <WorkFaq title={block.title} paragraphs={block.paragraphs} heading="h2" />
-      ) : isScope(block) && block.paragraphs?.length ? (
-        <ScopeBlock title={block.title} paragraphs={block.paragraphs} />
-      ) : block.title && (block.paragraphs?.length || block.points || block.groups || block.chips) ? (
-        <IntroSplit title={block.title}>
-          {block.paragraphs?.length ? <Prose paragraphs={block.paragraphs} /> : null}
-          {isEcosystem(block) ? (
-            <EcoBody block={block} />
-          ) : block.chips?.length ? (
-            <EcoChips items={block.chips} />
+    <>
+      {head}
+      {rest('chips') && block.chips?.length ? <Tags items={block.chips} /> : null}
+      {rest('brands') && block.brands?.length ? <Brands groups={block.brands} /> : null}
+      {rest('steps') && block.steps?.length ? <Steps items={block.steps} vertical /> : null}
+      {rest('why') && block.why?.length ? <Reasons items={block.why} light /> : null}
+      {rest('items') && block.items?.length ? <Cards items={block.items} /> : null}
+      {block.points?.length ? <PointList points={block.points} /> : null}
+      {rest('groups') && block.groups?.length ? <GroupList groups={block.groups} /> : null}
+      {rest('partner') && block.partner ? <PartnerBadge partner={block.partner} /> : null}
+      {block.note && !block.link && !block.cta ? <p className="tso-section-note">{block.note}</p> : null}
+      {block.link || block.cta ? (
+        <div className="tso-section-cta">
+          {block.note ? <p>{block.note}</p> : null}
+          {block.link ? (
+            <Link className="button button-primary" to={block.link.to}>
+              {block.link.label} <Arrow />
+            </Link>
           ) : null}
-        </IntroSplit>
-      ) : (
-        <div className="tso-note">
-          {block.title ? <h2>{block.title}</h2> : null}
-          {block.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {block.cta ? <CtaLink label={block.cta} /> : null}
         </div>
-      )}
-      <SectionExtras block={block} />
+      ) : null}
+    </>
+  )
+}
+
+function Certs({ title }: { title: string }) {
+  return (
+    <section className="work-block">
+      <h2>{title}</h2>
+      <div className="about-certs">
+        {certs.map((item) => (
+          <article key={item.code}>
+            <img src={item.logo} alt="" />
+            <h3>{item.code}</h3>
+            <p>{item.label}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Partners({ title, anchor }: { title: string; anchor?: string }) {
+  const { partners } = useView()
+  return (
+    <section id={anchor} className={anchor ? 'work-block hcm-trust tso-anchor' : 'work-block hcm-trust'}>
+      <h2 className="logo-strip-label">{title}</h2>
+      <LogoMarquee items={partners} />
     </section>
   )
 }
@@ -675,145 +546,155 @@ function CtaBand({ block, stacked = false }: { block: CtaBlock; stacked?: boolea
   )
 }
 
-function isWhyFeature(_sectionId: string | undefined, title: string) {
-  return title.startsWith('Why Idarat TSO') || title.startsWith('Why Identiti ICT') || title.startsWith('Why Idarat HCM')
-}
-
-function isNavyGroup(group: Group, sectionId?: string) {
-  if (group.kind !== 'block') return false
-  if (group.block.type === 'cta') return true
-  if (isIctWhy(group) && sectionId !== 'hardware') return false
-  return group.block.type === 'section' && isWhyFeature(sectionId, group.block.title)
-}
-
-function isWhyGroup(group: Group, sectionId?: string) {
-  return group.kind === 'block' && group.block.type === 'section' && isWhyFeature(sectionId, group.block.title)
-}
-
-function isCtaGroup(group: Group | undefined) {
-  return Boolean(group && group.kind === 'block' && group.block.type === 'cta')
-}
-
-function isPartnersGroup(group: Group | undefined) {
-  return Boolean(group && group.kind === 'block' && group.block.type === 'partners')
-}
-
-function isIctWhy(group: Group | undefined) {
-  return Boolean(
-    group &&
-    group.kind === 'block' &&
-    group.block.type === 'section' &&
-    group.block.title.startsWith('Why Identiti ICT'),
+/** The closing band of a service: its button carries the service as the topic of the enquiry. */
+function ServiceCta({ block, topic }: { block: CtaBlock; topic: string }) {
+  return (
+    <section className="tso-cta-final">
+      <div className="tso-cta-copy">
+        {block.title ? <h2>{block.title}</h2> : null}
+        {block.copy ? <p>{block.copy}</p> : null}
+      </div>
+      <CtaLink label={block.label.trim() || SERVICE_CTA_LABEL} topic={topic} />
+    </section>
   )
 }
 
-function ServiceView({
-  group,
-  stackedCta = false,
-}: {
-  group: Extract<Group, { kind: 'service' }>
-  stackedCta?: boolean
-}) {
-  const { photoCards = true } = useView()
-  const cta = group.parts.find((part): part is CtaBlock => part.type === 'cta')
-  const parts = group.parts.filter((part) => part.type !== 'cta')
-  const surfaces = createSurfaceTones()
+type Intro = { title: string; profile?: CompanyProfile }
 
+/** One block of an overview. `intro` is given to the introduction that sits beside the page title. */
+function OverviewBlock({ block, pageId, intro }: { block: WorkBlock; pageId: string; intro?: Intro }) {
+  switch (block.type) {
+    case 'prose':
+      return intro ? (
+        <IntroSplit title={intro.title}>
+          <Paragraphs paragraphs={block.paragraphs} />
+          {intro.profile ? <CompanyProfileLink profile={intro.profile} /> : null}
+        </IntroSplit>
+      ) : (
+        <Prose paragraphs={block.paragraphs} />
+      )
+    case 'stats':
+      return <StatisticsBar items={block.items} label={block.title} />
+    case 'certs':
+      return <Certs title={block.title} />
+    case 'partners':
+      return <Partners title={block.title} anchor={block.anchor} />
+    case 'cta':
+      return <CtaBand block={block} stacked={pageId !== 'overview'} />
+    case 'section':
+      return (
+        <section id={block.anchor} className={block.anchor ? 'work-block tso-anchor' : 'work-block'}>
+          <SectionBody block={block} placement="block" />
+        </section>
+      )
+    default:
+      return null
+  }
+}
+
+/** One block of a service. */
+function ServiceBlock({ block, topic }: { block: WorkBlock; topic: string }) {
+  switch (block.type) {
+    case 'prose':
+      return (
+        <div className="tso-sub">
+          <Prose paragraphs={block.paragraphs} />
+        </div>
+      )
+    case 'stats':
+      return <StatisticsBar items={block.items} label={block.title} />
+    case 'certs':
+      return <Certs title={block.title} />
+    case 'partners':
+      return <Partners title={block.title} anchor={block.anchor} />
+    case 'cta':
+      return <ServiceCta block={block} topic={topic} />
+    case 'section':
+      return block.id ? (
+        <section id={block.anchor} className={block.anchor ? 'work-block tso-service tso-anchor' : 'work-block tso-service'}>
+          <SectionBody block={block} placement="lead" />
+        </section>
+      ) : (
+        <div id={block.anchor} className={block.anchor ? 'tso-sub tso-anchor' : 'tso-sub'}>
+          <SectionBody block={block} placement="part" />
+        </div>
+      )
+    default:
+      return null
+  }
+}
+
+/** A logo strip or call to action marked to share the band of the block above it. */
+function joins(block: WorkBlock | undefined, above: WorkBlock | undefined): boolean {
+  return Boolean(block && above && (block.type === 'cta' || block.type === 'partners') && block.join && above.type !== 'stats')
+}
+
+/** Blocks in the bands they are drawn in: a block, and the ones after it that share its band. */
+function bands(blocks: WorkBlock[]): WorkBlock[][] {
+  const result: WorkBlock[][] = []
+  blocks.forEach((block, index) => {
+    if (result.length && joins(block, blocks[index - 1])) result[result.length - 1].push(block)
+    else result.push([block])
+  })
+  return result
+}
+
+/** Blocks that sit on the dark band. */
+function isNavy(block: WorkBlock): boolean {
+  return block.type === 'cta' || (block.type === 'section' && block.layout === 'reasons')
+}
+
+function Overview({ blocks, pageId, intro }: { blocks: WorkBlock[]; pageId: string; intro: Intro }) {
+  const surfaces = createSurfaceTones()
+  // The first introduction text on the page sits beside the page title, wherever other sections are added around it.
+  const introUid = blocks.find((block) => block.type === 'prose')?.uid
   return (
     <>
-      <SurfaceBand tone={surfaces.next()}>
-        <section className="work-block tso-service">
-          <IntroSplit title={group.lead.title}>
-            {group.lead.paragraphs?.length ? <Prose paragraphs={group.lead.paragraphs} /> : null}
-          </IntroSplit>
-          <SectionExtras block={group.lead} />
-        </section>
-      </SurfaceBand>
-      {parts.map((part, index) => {
-        if (!isSection(part)) return null
+      {bands(blocks).map((band) => {
+        const [first] = band
+        if (first.type === 'stats') return <StatisticsBar key={first.uid} items={first.items} label={first.title} />
         return (
-          <SurfaceBand key={`${group.lead.id}-${index}`} tone={surfaces.next()}>
-            <div className="tso-sub">
-              {part.items || part.points?.length ? (
-                <Cards
-                  title={part.title}
-                  heading="h2"
-                  lead={part.paragraphs}
-                  items={part.items ?? part.points?.map((title) => ({ title, copy: '' })) ?? []}
-                  withPhoto={photoCards && Boolean(part.items)}
-                  grid={photoCards && Boolean(part.items)}
-                />
-              ) : part.partner && part.paragraphs?.length ? (
-                <PartnerFeature title={part.title} paragraphs={part.paragraphs} partner={part.partner} />
-              ) : part.title === 'How We Work' && part.paragraphs?.length ? (
-                <WorkFaq title={part.title} paragraphs={part.paragraphs} heading="h2" />
-              ) : isScope(part) && part.paragraphs?.length ? (
-                <ScopeBlock title={part.title} paragraphs={part.paragraphs} />
-              ) : isEcosystem(part) ? (
-                <IntroSplit title={part.title}>
-                  {part.paragraphs?.length ? <Prose paragraphs={part.paragraphs} /> : null}
-                  <EcoBody block={part} />
-                </IntroSplit>
-              ) : part.groups?.length && !part.paragraphs?.length ? (
-                <GroupList title={part.title} groups={part.groups} />
-              ) : part.title && part.paragraphs?.length ? (
-                <IntroSplit title={part.title}>
-                  <Prose paragraphs={part.paragraphs} />
-                </IntroSplit>
-              ) : part.title && part.groups ? (
-                <GroupList title={part.title} groups={part.groups} />
-              ) : (
-                <div className="tso-note">
-                  {part.title ? <h3>{part.title}</h3> : null}
-                  {part.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-                </div>
-              )}
-              <SectionExtras
-                block={{
-                  ...part,
-                  points: part.items || part.points ? undefined : part.points,
-                  groups: part.groups && !part.paragraphs?.length ? undefined : part.groups,
-                }}
-              />
-            </div>
+          <SurfaceBand key={first.uid} tone={surfaces.next(isNavy(first))}>
+            {band.map((block) => (
+              <OverviewBlock key={block.uid} block={block} pageId={pageId} intro={block.uid === introUid ? intro : undefined} />
+            ))}
           </SurfaceBand>
         )
       })}
-      {cta ? (
-        <SurfaceBand tone="navy">
-          {stackedCta ? (
-            <section className="tso-cta-final">
-              <div className="tso-cta-copy">
-                {cta.title ? <h2>{cta.title}</h2> : null}
-                {cta.copy ? <p>{cta.copy}</p> : null}
-              </div>
-              <CtaLink label="Talk to Our Team" topic={group.lead.id} />
-            </section>
-          ) : (
-            <footer className="tso-close">
-              {cta.copy ? <p>{cta.copy}</p> : null}
-              <CtaLink label={cta.label} topic={group.lead.id} />
-            </footer>
-          )}
-        </SurfaceBand>
-      ) : null}
     </>
   )
 }
 
-function ServicePreview({ block }: { block: SectionBlock }) {
+function Service({ blocks, topic }: { blocks: WorkBlock[]; topic: string }) {
+  const surfaces = createSurfaceTones()
+  return (
+    <>
+      {bands(blocks).map((band) => {
+        const [first] = band
+        if (first.type === 'stats') return <StatisticsBar key={first.uid} items={first.items} label={first.title} />
+        return (
+          <SurfaceBand key={first.uid} tone={first.type === 'cta' ? 'navy' : surfaces.next()}>
+            {band.map((block) => <ServiceBlock key={block.uid} block={block} topic={topic} />)}
+          </SurfaceBand>
+        )
+      })}
+    </>
+  )
+}
+
+function ServicePreview({ block }: { block: PreviewBlock }) {
   return (
     <SurfaceBand tone="mist">
       <section className="work-block tso-service-preview">
         <IntroSplit title={block.title}>
-          {block.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {block.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
         </IntroSplit>
-        {block.chips?.length || block.link ? (
+        {block.chips.length || block.link ? (
           <div className="tso-preview-index">
-            {block.chips?.length ? (
+            {block.chips.length ? (
               <ul className="tso-preview-services">
                 {block.chips.map((chip, index) => (
-                  <li key={chip}>
+                  <li key={index}>
                     <span>{String(index + 1).padStart(2, '0')}</span>
                     <strong>{chip}</strong>
                   </li>
@@ -832,59 +713,6 @@ function ServicePreview({ block }: { block: SectionBlock }) {
   )
 }
 
-function Offers({ blocks }: { blocks: SectionBlock[] }) {
-  const { photo } = useView()
-  return (
-    <div className="tso-offers">
-      {blocks.map((block) => (
-        <article key={block.title} className="tso-card">
-          <div className="tso-card-media is-tall" data-curtain>
-            <img src={photo(block.title)} alt="" />
-          </div>
-          <div className="tso-card-body">
-            <h2>{block.title}</h2>
-            {block.paragraphs?.length ? <Prose paragraphs={block.paragraphs} /> : null}
-            {block.chips ? (
-              <div className="hcm-chips">
-                {block.chips.map((chip) => <span key={chip}>{chip}</span>)}
-              </div>
-            ) : null}
-            {block.link ? (
-              <Link className="button button-primary" to={block.link.to}>
-                {block.link.label} <Arrow />
-              </Link>
-            ) : null}
-          </div>
-        </article>
-      ))}
-    </div>
-  )
-}
-
-function renderGroup(
-  group: Group,
-  index: number,
-  photoKey: string,
-  withPhoto = true,
-  introTitle?: string,
-  profile?: CompanyProfile,
-) {
-  if (group.kind === 'offers') return <Offers key={`offers-${index}`} blocks={group.blocks} />
-  if (group.kind === 'service') {
-    return <ServiceView key={group.lead.id} group={group} stackedCta />
-  }
-  return (
-    <BlockView
-      key={`${group.block.type}-${index}`}
-      block={group.block}
-      photoKey={photoKey}
-      withPhoto={withPhoto}
-      introTitle={introTitle}
-      profile={profile}
-    />
-  )
-}
-
 export default function TsoSectionView({
   section,
   topic,
@@ -895,83 +723,41 @@ export default function TsoSectionView({
   bulletLists = false,
   profile,
 }: {
-  section: WorkPageSection
+  section: WorkPage
+  /** The service to show, by its id. Without one, or with one the page does not hold, the overview shows. */
   topic?: string
+  /** On the overview page: the service line whose preview to show. */
   previewId?: string
   partners?: LogoItem[]
   photo?: (key: string) => string
   photoCards?: boolean
-  /** Show lists of one-line entries as bullet points instead of numbered cards. */
+  /** Show bullet points as a bullet list instead of numbered cards. */
   bulletLists?: boolean
   profile?: CompanyProfile
 }) {
-  const groups = groupBlocks(section.blocks)
   const view = { partners, photo, photoCards, bulletLists }
-  const body = (() => {
-    if (section.id === 'overview' && previewId) {
-      const offers = groups.find((group) => group.kind === 'offers')
-      const preview = offers?.kind === 'offers'
-        ? offers.blocks.find((block) => block.link?.to.endsWith(`/${previewId}`))
-        : undefined
-      if (preview) {
-        return (
-          <div className={`hcm-section is-${section.id}`}>
-            <ServicePreview block={preview} />
-          </div>
-        )
-      }
-    }
-    const overviewId = section.id === 'overview' ? undefined : `${section.id}-overview`
-    const split = overviewId ? groups.findIndex((group) => group.kind === 'service') : -1
-    const intro = split >= 0 ? groups.slice(0, split) : groups
-    const rest = split >= 0 ? groups.slice(split) : []
-    const service = rest.find((group) => group.kind === 'service' && group.lead.id === topic)
-    const showOverview = !overviewId || !topic || topic === overviewId || !service
-    const surfaces = createSurfaceTones()
+  const services = serviceIds(section.blocks)
+  const preview = previewId
+    ? section.blocks.find((block): block is PreviewBlock => block.type === 'preview' && block.line === previewId)
+    : undefined
+  const service = topic && services.has(topic) ? section.blocks.filter((block) => ownerOf(block, services) === topic) : []
+  const overview = section.blocks.filter((block) => block.type !== 'preview' && ownerOf(block, services) === '')
 
-    return (
+  return (
+    <ViewContext.Provider value={view}>
       <div className={`hcm-section is-${section.id}`}>
-        {showOverview
-          ? intro.map((group, index) => {
-              if (group.kind === 'offers') return null
-              if (isPartnersGroup(group) && isIctWhy(intro[index - 1])) return null
-              if (isCtaGroup(group) && isWhyGroup(intro[index - 1], section.id) && !isIctWhy(intro[index - 1])) return null
-              if (group.kind === 'block' && group.block.type === 'stats') {
-                return (
-                  <StatisticsBar
-                    key={`${group.kind}-${index}`}
-                    items={group.block.items}
-                    label={group.block.title}
-                  />
-                )
-              }
-              const closePartners = isIctWhy(group) && isPartnersGroup(intro[index + 1]) ? intro[index + 1] : null
-              const closeCta = isWhyGroup(group, section.id) && !isIctWhy(group) && isCtaGroup(closePartners ? intro[index + 2] : intro[index + 1])
-                ? (closePartners ? intro[index + 2] : intro[index + 1])
-                : null
-              return (
-                <SurfaceBand key={`${group.kind}-${index}`} tone={surfaces.next(isNavyGroup(group, section.id))}>
-                  {renderGroup(
-                    group,
-                    index,
-                    section.id,
-                    false,
-                    index === 0 && group.kind === 'block' && group.block.type === 'prose'
-                      ? (section.id === 'overview' ? section.title : (section.eyebrow || section.nav))
-                      : undefined,
-                    index === 0 ? profile : undefined,
-                  )}
-                  {closePartners ? renderGroup(closePartners, index + 1, section.id, false) : null}
-                  {closeCta ? renderGroup(closeCta, index + 2, section.id, false) : null}
-                </SurfaceBand>
-              )
-            })
-          : service
-            ? renderGroup(service, 0, section.id)
-            : null}
+        {preview ? (
+          <ServicePreview block={preview} />
+        ) : service.length && topic ? (
+          <Service blocks={service} topic={topic} />
+        ) : (
+          <Overview
+            blocks={overview}
+            pageId={section.id}
+            intro={{ title: section.id === 'overview' ? section.title : (section.eyebrow || section.nav), profile }}
+          />
+        )}
       </div>
-    )
-  })()
-
-  return <ViewContext.Provider value={view}>{body}</ViewContext.Provider>
+    </ViewContext.Provider>
+  )
 }

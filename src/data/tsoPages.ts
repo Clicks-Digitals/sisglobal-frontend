@@ -2,7 +2,7 @@ import { STAT_LABEL } from '@/data/stats'
 
 export type TsoSectionId = 'overview' | 'rollout' | 'managed-services' | 'design-optimization' | 'logistics-support'
 
-type Line = { title: string; copy: string; cta?: string; href?: string }
+type Line = { title: string; copy: string; cta?: string; href?: string; image?: string; imageAlt?: string }
 
 export type TsoBlock =
   | { type: 'prose'; paragraphs: string[] }

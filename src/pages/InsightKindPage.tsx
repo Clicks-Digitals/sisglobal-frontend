@@ -1,54 +1,27 @@
 import { Link, useNavigate } from 'react-router-dom'
 
-import heroNetworkImage from '@/assets/sis-global-network-hero.png'
-import caseIct from '@/assets/case-ict.jpg'
-import caseTelecom from '@/assets/case-telecom.jpg'
-import caseWorkforce from '@/assets/case-workforce.jpg'
 import Arrow from '@/components/Arrow'
 import ContactLink from '@/components/ContactLink'
 import PageSubnav from '@/components/PageSubnav'
-import { insightKindPath, insightKinds, insightsByKind } from '@/data/insights'
-import type { Insight, InsightImage, InsightKind } from '@/data/insights'
+import { useInsights } from '@/content/collections'
+import type { InsightItem } from '@/content/collections'
+import { useImageUrl } from '@/content/store'
+import { insightKindPath } from '@/data/insights'
+import type { InsightKind } from '@/data/insights'
 
-const insightImages: Record<InsightImage, string> = {
-  workforce: caseWorkforce,
-  telecom: caseTelecom,
-  ict: caseIct,
-  network: heroNetworkImage,
+const navIds: Record<InsightKind, string> = {
+  article: 'insight-articles',
+  news: 'insight-news',
+  story: 'insight-stories',
 }
 
-const kindCopy: Record<InsightKind, { title: string; lead: string; focus: string; navId: string }> = {
-  article: {
-    title: 'Articles from the SIS Global team',
-    lead: 'Perspectives on people, field operations and the technology that keeps organisations moving.',
-    focus: 'Editorial',
-    navId: 'insight-articles',
-  },
-  news: {
-    title: 'News and updates from SIS Global',
-    lead: 'Company announcements, certifications and service news from across the group.',
-    focus: 'Updates',
-    navId: 'insight-news',
-  },
-  story: {
-    title: 'Success stories from live programmes',
-    lead: 'How people, field operations and technology come together on the ground.',
-    focus: 'Delivery',
-    navId: 'insight-stories',
-  },
-}
+const kindOrder: InsightKind[] = ['article', 'news', 'story']
 
-const insightNav = [
-  { id: 'insight-articles', label: 'Articles' },
-  { id: 'insight-news', label: 'News' },
-  { id: 'insight-stories', label: 'Success Stories' },
-]
-
-function InsightCard({ item, featured = false }: { item: Insight; featured?: boolean }) {
+function InsightCard({ item, featured = false }: { item: InsightItem; featured?: boolean }) {
   return (
     <Link className={featured ? 'insight-tile is-featured' : 'insight-tile'} to={`/insights/${item.id}`}>
       <div className="insight-tile-media" data-curtain>
-        <img src={insightImages[item.image]} alt="" />
+        <img src={item.picture} alt={item.pictureAlt} />
         {featured ? <span>Featured</span> : null}
       </div>
       <div className="insight-tile-body">
@@ -63,26 +36,27 @@ function InsightCard({ item, featured = false }: { item: Insight; featured?: boo
 
 export default function InsightKindPage({ kind: kindId }: { kind: InsightKind }) {
   const navigate = useNavigate()
-  const kind = insightKinds.find((item) => item.id === kindId)
-  const copy = kindCopy[kindId]
-  const items = insightsByKind(kindId)
+  const { byKind, listFor } = useInsights()
+  const copy = listFor(kindId)
+  const heroImage = useImageUrl()(copy.image)
+  const items = byKind(kindId)
   const featured = items[0]
   const rest = items.slice(1)
-  const activeId = copy.navId
+  const activeId = navIds[kindId]
 
   return (
     <main className="insights-page">
       <section className="about-hero" aria-labelledby="insight-kind-title">
-        <div className="about-hero-visual" style={{ backgroundImage: `url(${heroNetworkImage})` }} aria-hidden="true" />
+        <div className="about-hero-visual" style={heroImage ? { backgroundImage: `url(${heroImage})` } : undefined} aria-hidden="true" />
         <div className="container about-hero-inner">
           <div className="about-hero-copy">
-            <p className="eyebrow light">{kind?.label}</p>
+            <p className="eyebrow light">{copy.label}</p>
             <h1 id="insight-kind-title">{copy.title}</h1>
             <p>{copy.lead}</p>
           </div>
           <dl className="about-hero-facts">
             <div>
-              <dt>{kind?.label}</dt>
+              <dt>{copy.label}</dt>
               <dd>{items.length}</dd>
             </div>
             <div>
@@ -98,7 +72,7 @@ export default function InsightKindPage({ kind: kindId }: { kind: InsightKind })
       </section>
 
       <PageSubnav
-        items={insightNav}
+        items={kindOrder.map((kind) => ({ id: navIds[kind], label: listFor(kind).label }))}
         activeId={activeId}
         onSelect={(target) => {
           if (target === 'insight-articles') {
@@ -116,21 +90,21 @@ export default function InsightKindPage({ kind: kindId }: { kind: InsightKind })
       <section id={activeId} className="insight-section">
         <div className="container">
           <div className="about-intro">
-            <h2>{kind?.label}</h2>
-            <p>{kind?.intro}</p>
+            <h2>{copy.label}</h2>
+            <p>{copy.intro}</p>
           </div>
           <div className="insight-tile-grid">
             {featured ? <InsightCard item={featured} featured /> : null}
-            {rest.map((item) => <InsightCard key={item.id} item={item} />)}
+            {rest.map((item) => <InsightCard key={item.uid} item={item} />)}
           </div>
         </div>
       </section>
 
       <section id="insight-cta" className="about-cta">
         <div className="container">
-          <h2>Discuss your project with SIS Global</h2>
+          <h2>{copy.ctaTitle}</h2>
           <ContactLink className="button button-primary">
-            Contact Us <Arrow />
+            {copy.ctaAction} <Arrow />
           </ContactLink>
         </div>
       </section>

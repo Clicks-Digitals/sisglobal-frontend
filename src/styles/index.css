@@ -8390,3 +8390,44 @@ a.about-card:hover { border-color: var(--navy); }
     padding-block: var(--space-section);
   }
 }
+
+/* Draft preview notice. Only CMS editors who open Preview ever see it. */
+.content-preview-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgb(9 32 70 / 0.28);
+  transform: translateX(-50%);
+}
+
+.content-preview-bar button {
+  padding: 6px 12px;
+  border: 1px solid rgb(255 255 255 / 0.55);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.content-preview-bar button:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* Holds the page open while the website checks whether an address still exists, so the footer does not jump up and back. */
+.content-wait {
+  min-height: 100vh;
+}

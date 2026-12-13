@@ -1,21 +1,50 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 
 import Arrow from '@/components/Arrow'
+import Missing from '@/components/ContentWait'
 import Check from '@/components/Check'
-import { getVacancy } from '@/data/vacancies'
+import { useVacancies } from '@/content/collections'
+import { sendForm } from '@/content/forms'
+import { jobPosting } from '@/content/jobPosting'
+import { useSettings } from '@/content/store'
 
 export default function VacancyDetailPage() {
   const { id = '' } = useParams()
-  const vacancy = getVacancy(id)
+  const vacancy = useVacancies().get(id)
   const [sent, setSent] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const { siteName } = useSettings().general
 
-  if (!vacancy) return <Navigate to="/vacancies" replace />
+  // The listing as job search services read it: this is where the vacancy's city and posting date go.
+  const listing = useMemo(() => (vacancy ? JSON.stringify(jobPosting(vacancy, siteName)) : ''), [vacancy, siteName])
+  useEffect(() => {
+    if (!listing) return
+    const script = document.createElement('script')
+    script.type = 'application/ld+json'
+    script.id = 'vacancy-listing'
+    script.text = listing
+    document.head.appendChild(script)
+    return () => script.remove()
+  }, [listing])
+
+  if (!vacancy) return <Missing to="/vacancies" />
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSent(true)
+    const application = new FormData(event.currentTarget)
+    application.append('vacancy', vacancy.id)
+    application.append('page', `/vacancies/${vacancy.id}`)
+    setSending(true)
+    setError('')
+    sendForm('application', application)
+      .then(
+        () => setSent(true),
+        (problem: Error) => setError(problem.message),
+      )
+      .finally(() => setSending(false))
   }
 
   return (
@@ -37,11 +66,11 @@ export default function VacancyDetailPage() {
             <p>{vacancy.overview}</p>
             <h2>What you will do</h2>
             <ul>
-              {vacancy.responsibilities.map((item) => <li key={item}>{item}</li>)}
+              {vacancy.responsibilities.map((item, index) => <li key={index}>{item}</li>)}
             </ul>
             <h2>What we look for</h2>
             <ul>
-              {vacancy.requirements.map((item) => <li key={item}>{item}</li>)}
+              {vacancy.requirements.map((item, index) => <li key={index}>{item}</li>)}
             </ul>
           </div>
 
@@ -67,7 +96,8 @@ export default function VacancyDetailPage() {
                   <label className="wide">CV / resume *<input required type="file" name="cv" accept=".pdf,.doc,.docx" /></label>
                   <label className="wide">Message<textarea name="message" rows={4} placeholder="A short note about your experience" /></label>
                 </div>
-                <button className="button button-primary form-submit" type="submit">Submit Application</button>
+                {error ? <p className="form-verify-error" role="alert">{error}</p> : null}
+                <button className="button button-primary form-submit" type="submit" disabled={sending}>Submit Application</button>
               </form>
             )}
           </aside>

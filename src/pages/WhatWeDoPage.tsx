@@ -14,19 +14,18 @@ import StatisticsBar from '@/components/StatisticsBar'
 import { SurfaceBand, createSurfaceTones } from '@/components/SurfaceBand'
 import TsoSectionView from '@/components/TsoSectionView'
 import { companyProfile } from '@/data/companyProfiles'
-import { getHcmSection, hcmNav } from '@/data/hcmPages'
-import { getIctSection, ictInnerLinks, ictNav, ictOverviewNav, ictProductNav, ictSolutionNav, isIctInner, type IctSectionId } from '@/data/ictPages'
+import { unitHero } from '@/content/stock'
+import { useWorkPages } from '@/content/work'
+import { ownerOf, serviceIds } from '@/content/workBlocks'
+import { hcmNav } from '@/data/hcmPages'
+import { ictNav, ictOverviewNav, ictProductNav, ictSolutionNav, isIctInner, type IctSectionId } from '@/data/ictPages'
 import { ictPhoto } from '@/data/ictImages'
 import { techPartners } from '@/data/techPartners'
-import { getTsoSection, tsoInnerNav, tsoNav, type TsoSectionId } from '@/data/tsoPages'
+import { tsoInnerNav, tsoNav, type TsoSectionId } from '@/data/tsoPages'
 import { workServices } from '@/data/workContent'
 import type { ServiceKey, WorkAudience, WorkService } from '@/data/workContent'
 
-const images: Record<ServiceKey, string> = {
-  hcm: caseWorkforce,
-  tso: caseTelecom,
-  ict: caseIct,
-}
+const images: Record<ServiceKey, string> = unitHero
 
 function isService(value: string | null | undefined): value is ServiceKey {
   return value === 'tso' || value === 'hcm' || value === 'ict'
@@ -96,7 +95,7 @@ function ServiceView({
           <SurfaceBand tone={surfaces.next()}>
             <section className="work-block" style={{ marginTop: 0 }}>
               <p className="about-panel-label">How We Work</p>
-              <Steps items={pillar.approach} />
+              <Steps items={pillar.approach} vertical={pillar.approach.length > 4} />
             </section>
           </SurfaceBand>
         ) : null}
@@ -222,9 +221,7 @@ function ServiceView({
 }
 
 export default function WhatWeDoPage() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { unit, section, topic } = useParams()
+  const { unit, section } = useParams()
   const [searchParams] = useSearchParams()
   const fromPath = isService(unit) ? unit : null
 
@@ -235,22 +232,28 @@ export default function WhatWeDoPage() {
     return <Navigate to={`/what-we-do/${fromPath}/${pillarQuery}`} replace />
   }
 
+  // The pages of each business are part of the website's design, so an unknown one is known to be missing at once.
+  const pages = fromPath === 'hcm' ? hcmNav : fromPath === 'tso' ? tsoNav : [...ictNav, ...ictOverviewNav]
+  if (section && !pages.some((item) => item.id === section)) return <Navigate to={`/what-we-do/${fromPath}`} replace />
+
+  return <WorkPage fromPath={fromPath} />
+}
+
+function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { section, topic } = useParams()
+  const work = useWorkPages()
+
   const selected = workServices[fromPath]
   const isHcm = fromPath === 'hcm'
   const isTso = fromPath === 'tso'
   const isIct = fromPath === 'ict'
-  const hcmMatch = hcmNav.some((item) => item.id === section)
-  const tsoMatch = tsoNav.some((item) => item.id === section)
-  const ictMatch = ictNav.some((item) => item.id === section) || ictOverviewNav.some((item) => item.id === section)
-  if (isHcm && section && !hcmMatch) return <Navigate to="/what-we-do/hcm" replace />
-  if (isTso && section && !tsoMatch) return <Navigate to="/what-we-do/tso" replace />
-  if (isIct && section && !ictMatch) return <Navigate to="/what-we-do/ict" replace />
 
-  const hcmSection = isHcm ? getHcmSection(section ?? 'overview') : null
-  const tsoSection = isTso ? getTsoSection(section ?? 'overview') : null
-  const ictSection = isIct ? getIctSection(section ?? 'overview') : null
+  const hcmSection = isHcm ? work.hcm(section ?? 'overview') : null
+  const tsoSection = isTso ? work.tso(section ?? 'overview') : null
+  const ictSection = isIct ? work.ict(section ?? 'overview') : null
   const pillar = selected.pillars.find((item) => item.id === section)
-  if (!isHcm && !isTso && !isIct && section && !pillar) return <Navigate to={`/what-we-do/${fromPath}`} replace />
 
   const pillarId = pillar?.id ?? 'overview'
   const sectionNav = [
@@ -262,41 +265,8 @@ export default function WhatWeDoPage() {
   const heroTitle = pageSection?.title ?? (pillar ? pillar.title : selected.title)
   const heroLead = pageSection?.lead ?? (pillar ? pillar.intro : selected.intro[0])
   const heroEyebrow = pageSection?.eyebrow ?? (pillar ? pillar.label : selected.label)
-  const tsoHeroCta = {
-    overview: 'Talk to Our TSO Team',
-    rollout: 'Talk to Our Rollout Team',
-    'managed-services': 'Talk to Our Managed Services Team',
-    'design-optimization': 'Talk to Our Design Team',
-    'logistics-support': 'Talk to Our Logistics Team',
-  } as const
-  const hcmHeroCta = {
-    overview: 'Talk to Our HCM Team',
-    'search-selection': 'Talk to Our Search Team',
-    'hcm-services': 'Talk to Our HCM Services Team',
-    'my-idarat': 'Talk to Our MY Idarat Team',
-  } as const
-  const ictHeroCta: Record<IctSectionId, string> = {
-    overview: 'Talk to Our ICT Team',
-    'solutions-services': 'Talk to Our ICT Team',
-    'products-supply': 'Talk to Our ICT Team',
-    'how-we-deliver': 'Talk to Our ICT Team',
-    connectivity: 'Talk to Our Connectivity Team',
-    'data-centers': 'Talk to Our Data Centers Team',
-    'smart-cities': 'Talk to Our Smart Cities Team',
-    'intelligent-ops': 'Talk to Our Operations Team',
-    audiovisual: 'Talk to Our Audiovisual Team',
-    'physical-security': 'Talk to Our Physical Security Team',
-    hardware: 'Talk to Our Hardware Team',
-    printing: 'Talk to Our Printing Team',
-    software: 'Talk to Our Software Team',
-  }
-  const heroCta = tsoSection
-    ? tsoHeroCta[tsoSection.id]
-    : ictSection
-      ? ictHeroCta[ictSection.id]
-      : hcmSection
-        ? hcmHeroCta[hcmSection.id]
-        : null
+  const heroCta = pageSection?.cta ?? null
+  const heroImage = pageSection?.image ?? images[selected.key]
   const heroProposal = Boolean(tsoSection || hcmSection || ictSection)
   const tsoPreviewIds = tsoNav.filter((item) => item.id !== 'overview').map((item) => item.id)
   const ictPreviewIds = ictNav.filter((item) => item.id !== 'overview').map((item) => item.id)
@@ -330,7 +300,16 @@ export default function WhatWeDoPage() {
   const innerNav = isTso && tsoSection && tsoSection.id !== 'overview'
     ? tsoInnerNav[tsoSection.id]
     : undefined
-  const activeInner = innerNav?.some((item) => item.id === hashId) ? hashId : innerNav?.[0]?.id
+  // A section's own ID in the address (…#name) opens the part of the page that holds it, then jumps to it.
+  const workBlocks = (tsoSection ?? ictSection)?.blocks
+  const anchorBlock = hashId && workBlocks ? workBlocks.find((block) => 'anchor' in block && block.anchor === hashId) : undefined
+  const anchorOwner = anchorBlock && workBlocks ? ownerOf(anchorBlock, serviceIds(workBlocks)) : ''
+  const anchorId = anchorBlock ? hashId : ''
+  const activeInner = innerNav?.some((item) => item.id === hashId)
+    ? hashId
+    : innerNav?.some((item) => item.id === anchorOwner)
+      ? anchorOwner
+      : innerNav?.[0]?.id
   const ictTopic = isIctInner(ictSection?.id, topic) ? topic : undefined
   const firstInner = useRef(true)
 
@@ -366,11 +345,25 @@ export default function WhatWeDoPage() {
     document.getElementById('work-content')?.scrollIntoView({ block: 'start' })
   }, [isTso, isIct, tsoPreview, ictPreview, tsoSection?.id, ictSection?.id])
 
+  // After the tab that holds it is open (and after the page has gone to its top), go to the section.
+  const inTabs = Boolean(innerNav || ictAreaPills)
+  useEffect(() => {
+    if (!anchorId || !inTabs) return
+    const timer = window.setTimeout(() => {
+      document.getElementById(anchorId)?.scrollIntoView({ block: 'start' })
+    }, 160)
+    return () => window.clearTimeout(timer)
+  }, [anchorId, inTabs, activeInner, ictTopic, location.pathname])
+
   if (!isIct && topic) {
     return <Navigate to={section ? `/what-we-do/${fromPath}/${section}` : `/what-we-do/${fromPath}`} replace />
   }
   if (isIct && hashId && isIctInner(ictSection?.id, hashId) && !topic) {
     return <Navigate to={`/what-we-do/ict/${ictSection?.id}/${hashId}`} replace />
+  }
+  // The section sits inside one of this service's inner pages, which have addresses of their own.
+  if (isIct && anchorOwner && anchorOwner !== ictTopic && isIctInner(ictSection?.id, anchorOwner)) {
+    return <Navigate to={{ pathname: `/what-we-do/ict/${ictSection?.id}/${anchorOwner}`, hash: hashId }} replace />
   }
   if (isIct && topic && !ictTopic) {
     return <Navigate to={ictSection && !ictOverviewFamily ? `/what-we-do/ict/${ictSection.id}` : '/what-we-do/ict'} replace />
@@ -379,7 +372,7 @@ export default function WhatWeDoPage() {
   return (
     <main className={innerNav || ictAreaPills ? 'work-page has-tso-inner-nav' : 'work-page'}>
       <section className="about-hero" aria-labelledby="work-title">
-        <div className="about-hero-visual" style={{ backgroundImage: `url(${images[selected.key]})` }} aria-hidden="true" />
+        <div className="about-hero-visual" style={{ backgroundImage: `url(${heroImage})` }} aria-hidden="true" />
         <div className="container about-hero-inner">
           <div className="about-hero-copy">
             <p className="eyebrow light">{heroEyebrow}</p>
@@ -432,7 +425,7 @@ export default function WhatWeDoPage() {
             <>
               {ictAreaPills ? (
                 <PageSubnavPills
-                  items={ictAreaPills.map((item) => ({ ...item, children: ictInnerLinks(item.id) }))}
+                  items={ictAreaPills.map((item) => ({ ...item, children: work.ictInnerLinks(item.id) }))}
                   label={ictProductsPage || ictProductLine ? 'Identiti ICT products' : 'Identiti ICT services'}
                   activeId={ictSolutionLine || ictProductLine ? (ictSection?.id ?? '') : ''}
                   onSelect={(id) => navigate(`/what-we-do/ict/${id}`)}

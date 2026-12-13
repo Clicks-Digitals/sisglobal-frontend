@@ -1,10 +1,5 @@
 import { Link } from 'react-router-dom'
 
-import caseWorkforce from '@/assets/case-workforce.jpg'
-import homeCareers from '@/assets/home-careers.jpg'
-import industryFinance from '@/assets/industry-finance.jpg'
-import industryGovernment from '@/assets/industry-government.jpg'
-import industryProfessional from '@/assets/industry-professional.jpg'
 import Arrow from '@/components/Arrow'
 import CompanyProfileLink from '@/components/CompanyProfileLink'
 import IntroSplit from '@/components/IntroSplit'
@@ -13,28 +8,23 @@ import StatisticsBar from '@/components/StatisticsBar'
 import { SurfaceBand, createSurfaceTones } from '@/components/SurfaceBand'
 import type { CompanyProfile } from '@/data/companyProfiles'
 import { hcmClients } from '@/data/hcmClients'
-import type { HcmItem, HcmSection } from '@/data/hcmPages'
-
-const hcmServicePhotos: Record<string, string> = {
-  'Employee Administration': caseWorkforce,
-  'Payroll, Compensation & Benefits': industryFinance,
-  'Government Relations, Compliance & Employee Mobility': industryGovernment,
-  'Workforce Management': industryProfessional,
-  'Offboarding & Final Settlement': homeCareers,
-}
+import { hcmHeadings } from '@/content/defaults/work'
+import { hcmServiceFallback, hcmServicePhotos } from '@/content/stock'
+import type { HcmCard, HcmPage } from '@/content/work'
+import type { HcmItem } from '@/data/hcmPages'
 
 function chips(scope: string) {
   return scope.split(' · ')
 }
 
-function ServiceCards({ items }: { items: HcmItem[] }) {
+function ServiceCards({ items }: { items: HcmCard[] }) {
   return (
     <div className="tso-swipe is-service-grid">
       <ul className="tso-cards is-swipe is-service-grid">
         {items.map((item, index) => (
-          <li key={item.title} className="tso-card">
+          <li key={index} className="tso-card">
             <div className="tso-card-media" data-curtain>
-              <img src={hcmServicePhotos[item.title] ?? caseWorkforce} alt="" />
+              <img src={item.image ?? hcmServicePhotos[item.title] ?? hcmServiceFallback} alt={item.imageAlt ?? ''} />
               <span>{String(index + 1).padStart(2, '0')}</span>
             </div>
             <div className="tso-card-body">
@@ -48,13 +38,11 @@ function ServiceCards({ items }: { items: HcmItem[] }) {
   )
 }
 
-function Stack({ items }: { items: HcmItem[] }) {
-  const grid = items.length === 6
-
+function Stack({ items, grid }: { items: HcmItem[]; grid: boolean }) {
   return (
     <ol className={grid ? 'tso-why' : 'hcm-stack'}>
       {items.map((item, index) => (
-        <li key={item.title}>
+        <li key={index}>
           <span>{String(index + 1).padStart(2, '0')}</span>
           {grid ? (
             <>
@@ -69,7 +57,7 @@ function Stack({ items }: { items: HcmItem[] }) {
                 <div className="hcm-scope">
                   <b>Service Scope:</b>
                   <div className="hcm-chips">
-                    {chips(item.scope).map((tag) => <span key={tag}>{tag}</span>)}
+                    {chips(item.scope).map((tag, at) => <span key={at}>{tag}</span>)}
                   </div>
                 </div>
               ) : null}
@@ -92,13 +80,13 @@ export function WhyFeature({
   items,
   light = false,
 }: {
-  items: { title: string; copy: string }[]
+  items: { title: string; copy: string; link?: { label: string; to: string } }[]
   light?: boolean
 }) {
   return (
     <ol className={light ? 'tso-why-feature is-light' : 'tso-why-feature'}>
       {items.map((item, index) => (
-        <li key={item.title}>
+        <li key={index}>
           <span className="tso-why-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
               <path
@@ -112,6 +100,13 @@ export function WhyFeature({
           </span>
           <h3>{item.title}</h3>
           <p>{item.copy}</p>
+          {item.link ? (
+            item.link.to.startsWith('/') ? (
+              <Link className="text-link" to={item.link.to}>{item.link.label} <Arrow /></Link>
+            ) : (
+              <a className="text-link" href={item.link.to}>{item.link.label} <Arrow /></a>
+            )
+          ) : null}
         </li>
       ))}
     </ol>
@@ -123,13 +118,13 @@ export function Steps({
   vertical,
 }: {
   items: { title: string; copy: string }[]
+  /** Down the page instead of across it. Chosen by the section's layout, never by how many steps there are. */
   vertical?: boolean
 }) {
-  const stacked = vertical ?? items.length > 4
   return (
-    <ol className={stacked ? 'hcm-steps is-vertical' : 'hcm-steps'}>
+    <ol className={vertical ? 'hcm-steps is-vertical' : 'hcm-steps'}>
       {items.map((item, index) => (
-        <li key={item.title}>
+        <li key={index}>
           <div className="hcm-step-rail">
             <span>{String(index + 1).padStart(2, '0')}</span>
           </div>
@@ -146,18 +141,21 @@ export default function HcmSectionView({
   image,
   profile,
 }: {
-  section: HcmSection
+  section: HcmPage
   image?: string
   profile?: CompanyProfile
 }) {
   const surfaces = createSurfaceTones()
+  // A list shown as cards carries the introduction beside its heading, so it is not repeated at the top.
+  const introGroup = section.groups?.find((group) => group.style === 'cards')
+  const introInGroup = Boolean(introGroup)
 
   return (
     <div className={`hcm-section is-${section.id}`}>
-      {section.body.length && section.id !== 'hcm-services' ? (
+      {section.body.length && !introInGroup ? (
         <SurfaceBand tone={surfaces.next()}>
           <IntroSplit title={section.title}>
-            {section.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {section.body.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
             {profile ? <CompanyProfileLink profile={profile} /> : null}
           </IntroSplit>
         </SurfaceBand>
@@ -170,7 +168,7 @@ export default function HcmSectionView({
       {section.why ? (
         <SurfaceBand tone={surfaces.next()}>
           <section className="work-block">
-            <h2>Why Idarat HCM?</h2>
+            <h2>{section.whyTitle ?? hcmHeadings.why}</h2>
             <WhyFeature items={section.why} light />
           </section>
         </SurfaceBand>
@@ -179,7 +177,7 @@ export default function HcmSectionView({
       {section.id === 'overview' ? (
         <SurfaceBand tone={surfaces.next()}>
           <section className="work-block hcm-trust">
-            <h2 className="logo-strip-label">Trusted by Leading Organizations</h2>
+            <h2 className="logo-strip-label">{section.trustTitle ?? hcmHeadings.trust}</h2>
             <LogoMarquee items={hcmClients} />
           </section>
         </SurfaceBand>
@@ -200,21 +198,21 @@ export default function HcmSectionView({
       ) : null}
 
       {section.groups?.map((group) => (
-        <SurfaceBand key={group.title} tone={surfaces.next()}>
+        <SurfaceBand key={group.uid} tone={surfaces.next()}>
           <section className="work-block">
-            {section.id === 'hcm-services' && group.title === 'Our HCM Services' ? (
+            {group === introGroup ? (
               <IntroSplit title={group.title}>
-                {section.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                {section.body.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
               </IntroSplit>
             ) : (
               <h2>{group.title}</h2>
             )}
-            {section.id === 'hcm-services' && group.title === 'Our HCM Services' ? (
+            {group.style === 'cards' ? (
               <ServiceCards items={group.items} />
-            ) : group.title.startsWith('How We') ? (
+            ) : group.style === 'steps' ? (
               <Steps items={group.items} vertical />
             ) : (
-              <Stack items={group.items} />
+              <Stack items={group.items} grid={group.style === 'grid'} />
             )}
           </section>
         </SurfaceBand>
@@ -223,11 +221,11 @@ export default function HcmSectionView({
       {section.models ? (
         <SurfaceBand tone={surfaces.next()}>
           <section className="work-block">
-            <h2>Flexible HCM, Built Around Your Business</h2>
+            <h2>{section.modelsTitle ?? hcmHeadings.models}</h2>
             {section.modelsIntro ? <p className="hcm-models-intro">{section.modelsIntro}</p> : null}
             <div className="hcm-models">
               {section.models.map((item, index) => (
-                <article key={item.title}>
+                <article key={index}>
                   <span>{String(index + 1).padStart(2, '0')}</span>
                   <h3>{item.title}</h3>
                   <p>{item.copy}</p>
@@ -241,9 +239,9 @@ export default function HcmSectionView({
       {section.download ? (
         <SurfaceBand tone="navy">
           <section className="hcm-app">
-            {image ? (
+            {section.downloadImage ?? image ? (
               <div className="hcm-app-visual" data-curtain>
-                <img src={image} alt="" />
+                <img src={section.downloadImage ?? image} alt={section.downloadImageAlt ?? ''} />
               </div>
             ) : null}
             <div className="hcm-app-copy">

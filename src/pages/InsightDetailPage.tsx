@@ -1,21 +1,11 @@
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 
-import heroNetworkImage from '@/assets/sis-global-network-hero.png'
-import caseIct from '@/assets/case-ict.jpg'
-import caseTelecom from '@/assets/case-telecom.jpg'
-import caseWorkforce from '@/assets/case-workforce.jpg'
 import Arrow from '@/components/Arrow'
+import Missing from '@/components/ContentWait'
 import ContactLink from '@/components/ContactLink'
 import PageSubnav from '@/components/PageSubnav'
-import { getInsight, insightKindPath, insightKinds, relatedInsights } from '@/data/insights'
-import type { InsightImage } from '@/data/insights'
-
-const insightImages: Record<InsightImage, string> = {
-  workforce: caseWorkforce,
-  telecom: caseTelecom,
-  ict: caseIct,
-  network: heroNetworkImage,
-}
+import { useInsights } from '@/content/collections'
+import { insightKindPath } from '@/data/insights'
 
 function splitBody(body: string[]) {
   const [lead = '', ...rest] = body
@@ -34,18 +24,19 @@ function splitBody(body: string[]) {
 export default function InsightDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const insight = getInsight(id)
+  const insights = useInsights()
+  const insight = insights.get(id)
 
-  if (!insight) return <Navigate to={insightKindPath.article} replace />
+  if (!insight) return <Missing to={insightKindPath.article} />
 
-  const related = relatedInsights(insight)
-  const kind = insightKinds.find((item) => item.id === insight.kind)
+  const related = insights.related(insight)
+  const kind = insights.listFor(insight.kind)
   const { lead, before, quote, after } = splitBody(insight.body)
 
   return (
     <main className="insight-detail-page">
       <section className="about-hero" aria-labelledby="insight-title">
-        <div className="about-hero-visual" style={{ backgroundImage: `url(${insightImages[insight.image]})` }} aria-hidden="true" />
+        <div className="about-hero-visual" style={{ backgroundImage: `url(${insight.picture})` }} aria-hidden="true" />
         <div className="container about-hero-inner">
           <div className="about-hero-copy">
             <p className="eyebrow light">{insight.unit} · {insight.topic}</p>
@@ -97,14 +88,14 @@ export default function InsightDetailPage() {
 
             <figure className="insight-figure">
               <div className="insight-figure-media" data-curtain >
-                <img src={insightImages[insight.image]} alt="" />
+                <img src={insight.picture} alt={insight.pictureAlt} />
               </div>
               <figcaption>{insight.unit} · {insight.topic}</figcaption>
             </figure>
 
-            {before.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {before.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
             {quote ? <blockquote className="insight-pull">{quote}</blockquote> : null}
-            {after.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {after.map((paragraph, index) => <p key={`after-${index}`}>{paragraph}</p>)}
           </div>
 
           <aside className="insight-aside">
@@ -149,9 +140,9 @@ export default function InsightDetailPage() {
             </div>
             <div className="insight-tile-grid is-related">
               {related.map((item) => (
-                <Link key={item.id} className="insight-tile" to={`/insights/${item.id}`}>
+                <Link key={item.uid} className="insight-tile" to={`/insights/${item.id}`}>
                   <div className="insight-tile-media" data-curtain >
-                    <img src={insightImages[item.image]} alt="" />
+                    <img src={item.picture} alt={item.pictureAlt} />
                   </div>
                   <div className="insight-tile-body">
                     <p>{item.unit} · {item.topic}</p>

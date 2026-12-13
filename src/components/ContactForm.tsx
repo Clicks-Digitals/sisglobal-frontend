@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import Check from '@/components/Check'
+import { sendForm } from '@/content/forms'
 import { contactInterests, isContactInterest, messageFromContact } from '@/data/contact'
 
 const shapes = ['circle', 'square', 'diamond', 'plus'] as const
@@ -23,7 +24,7 @@ function ShapeMark({ shape }: { shape: Shape }) {
   )
 }
 
-function VerifyPuzzle({ onPass }: { onPass: () => void }) {
+function VerifyPuzzle({ onPass, busy }: { onPass: () => void; busy: boolean }) {
   const [challenge, setChallenge] = useState(() => shuffle([...shapes])[0])
   const options = useMemo(() => shuffle([...shapes]), [challenge])
   const [error, setError] = useState(false)
@@ -54,6 +55,7 @@ function VerifyPuzzle({ onPass }: { onPass: () => void }) {
             type="button"
             className="form-verify-tile"
             aria-label={shape}
+            disabled={busy}
             onClick={() => pick(shape)}
           >
             <ShapeMark shape={shape} />
@@ -71,10 +73,30 @@ export default function ContactForm() {
   const requested = params.get('interest') ?? ''
   const interest = isContactInterest(requested) ? requested : ''
   const message = messageFromContact(params)
+  // What was filled in, kept so it can be sent after the check and shown again if sending fails.
+  const [values, setValues] = useState<Record<string, string> | null>(null)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const filled = new FormData(event.currentTarget)
+    setValues(Object.fromEntries(['name', 'email', 'company', 'interest', 'message'].map((name) => [name, String(filled.get(name) ?? '')])))
+    setError('')
     setStage('verify')
+  }
+
+  const send = () => {
+    setSending(true)
+    sendForm('contact', { ...values, page: window.location.pathname })
+      .then(
+        () => setStage('sent'),
+        (problem: Error) => {
+          setError(problem.message)
+          setStage('form')
+        },
+      )
+      .finally(() => setSending(false))
   }
 
   if (stage === 'sent') {
@@ -88,7 +110,7 @@ export default function ContactForm() {
   }
 
   if (stage === 'verify') {
-    return <VerifyPuzzle onPass={() => setStage('sent')} />
+    return <VerifyPuzzle onPass={send} busy={sending} />
   }
 
   return (
@@ -100,19 +122,19 @@ export default function ContactForm() {
       <div className="form-grid">
         <label>
           Name*
-          <input name="name" required placeholder="Your name" />
+          <input name="name" required placeholder="Your name" defaultValue={values?.name} />
         </label>
         <label>
           Business email*
-          <input name="email" type="email" required placeholder="nina.v@example.com" />
+          <input name="email" type="email" required placeholder="nina.v@example.com" defaultValue={values?.email} />
         </label>
         <label>
           Company*
-          <input name="company" required placeholder="Organisation" />
+          <input name="company" required placeholder="Organisation" defaultValue={values?.company} />
         </label>
         <label>
           Area of interest*
-          <select name="interest" required defaultValue={interest} key={interest}>
+          <select name="interest" required defaultValue={values?.interest ?? interest} key={interest}>
             <option value="" disabled>Select a service</option>
             {contactInterests.map((item) => (
               <option key={item} value={item}>{item}</option>
@@ -121,9 +143,10 @@ export default function ContactForm() {
         </label>
         <label className="wide">
           Message
-          <textarea name="message" rows={4} defaultValue={message} key={message} />
+          <textarea name="message" rows={4} defaultValue={values?.message ?? message} key={message} />
         </label>
       </div>
+      {error ? <p className="form-verify-error" role="alert">{error}</p> : null}
       <button className="button button-primary form-submit" type="submit">Send Enquiry</button>
     </form>
   )

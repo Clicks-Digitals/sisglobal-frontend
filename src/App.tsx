@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-
 import HashScroll from '@/components/HashScroll'
 import PageCurtain from '@/components/PageCurtain'
 import SiteFooter from '@/components/SiteFooter'
+import SiteGate from '@/components/SiteGate'
+import SiteHead from '@/components/SiteHead'
 import SiteHeader from '@/components/SiteHeader'
 import SiteMotion from '@/components/SiteMotion'
 import AboutPage from '@/pages/AboutPage'
@@ -28,7 +30,9 @@ export default function App() {
         <HashScroll />
         <PageCurtain />
         <SiteMotion />
+        <SiteHead />
         <SiteHeader />
+        <SiteGate>
         <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/contact" element={<ContactPage />} />
@@ -49,6 +53,7 @@ export default function App() {
           <Route path="/vacancies" element={<VacanciesPage />} />
           <Route path="/vacancies/:id" element={<VacancyDetailPage />} />
         </Routes>
+        </SiteGate>
         <SiteFooter />
       </div>
     </BrowserRouter>

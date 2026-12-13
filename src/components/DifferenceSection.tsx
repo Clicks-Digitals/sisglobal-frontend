@@ -1,40 +1,33 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 
-import differenceImage from '@/assets/case-workforce.jpg'
+type Props = {
+  eyebrow: string
+  heading: ReactNode
+  image: string | undefined
+  /** What the picture shows. Left empty, it is treated as decoration. */
+  imageAlt?: string
+  pillars: { title: string; copy: string }[]
+}
 
-const pillars = [
-  {
-    title: 'Quality & Operational Excellence',
-    copy: 'Experienced teams, standardized processes and ISO-certified management systems, with quality and safety built into every stage.',
-  },
-  {
-    title: 'Integrity & Accountability',
-    copy: 'Transparent communication, clear ownership and dependable execution. We stand behind every commitment we make.',
-  },
-  {
-    title: 'Commitment to Your Success',
-    copy: 'We align our expertise and services with your business priorities to solve operational challenges and create lasting value.',
-  },
-] as const
-
-export default function DifferenceSection() {
+export default function DifferenceSection({ eyebrow, heading, image, imageAlt = '', pillars }: Props) {
   const [open, setOpen] = useState<number | null>(0)
 
   return (
     <div className="difference-stage">
       <div className="difference-head">
-        <p className="eyebrow">What Sets Us Apart</p>
-        <h2>The Expertise You Need. <em>The Accountability You Expect.</em></h2>
+        {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
+        <h2>{heading}</h2>
       </div>
       <div className="difference-split">
         <figure className="difference-media" data-curtain>
-          <img src={differenceImage} alt="" />
+          {image ? <img src={image} alt={imageAlt} /> : null}
         </figure>
         <div className="difference-faq">
           {pillars.map((pillar, index) => {
             const expanded = open === index
             return (
-              <article key={pillar.title} className={expanded ? 'is-open' : undefined}>
+              <article key={index} className={expanded ? 'is-open' : undefined}>
                 <button
                   type="button"
                   aria-expanded={expanded}

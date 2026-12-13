@@ -90,8 +90,8 @@ export default function StatisticsBar({
       data-count={items.length}
     >
       <div className="container metrics-grid" data-count={items.length}>
-        {parsed.map((metric) => (
-          <div key={metric.label}>
+        {parsed.map((metric, index) => (
+          <div key={index}>
             <strong>
               {metric.count == null ? (
                 <b>{metric.raw}</b>

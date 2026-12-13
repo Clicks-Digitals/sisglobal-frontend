@@ -64,6 +64,11 @@ function logoKey(name: string) {
   return name.toLowerCase().replace(/®/g, '').replace(/\s+/g, ' ').trim()
 }
 
+/** Every brand name that has a logo, as it is looked up (lowercase), with the logo's address. */
+export function brandLogoTable(): Record<string, string> {
+  return { ...aliases }
+}
+
 export function brandLogo(name: string) {
   const key = logoKey(name)
   if (!key || key.startsWith('other approved') || key.startsWith('approved ')) return undefined

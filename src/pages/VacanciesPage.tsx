@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
-import heroNetworkImage from '@/assets/sis-global-network-hero.png'
 import Arrow from '@/components/Arrow'
-import { vacancies, vacancyLocations } from '@/data/vacancies'
+import { useVacancies } from '@/content/collections'
 
 export default function VacanciesPage() {
+  const { page, heroImage, list: vacancies, locations: vacancyLocations } = useVacancies()
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
   const [location, setLocation] = useState(searchParams.get('location') ?? '')
@@ -22,10 +22,13 @@ export default function VacanciesPage() {
         || vacancy.unit.toLowerCase().includes(needle)
         || vacancy.summary.toLowerCase().includes(needle)
         || vacancy.overview.toLowerCase().includes(needle)
+        // A search for a place finds the vacancies there, whichever way the place was written.
+        || vacancy.city.toLowerCase().includes(needle)
+        || vacancy.location.toLowerCase().includes(needle)
       const matchesLocation = !appliedLocation || vacancy.location === appliedLocation
       return matchesQuery && matchesLocation
     })
-  }, [appliedQuery, appliedLocation])
+  }, [vacancies, appliedQuery, appliedLocation])
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -44,12 +47,12 @@ export default function VacanciesPage() {
   return (
     <main className="vacancies-page">
       <section className="about-hero vacancies-hero" aria-labelledby="vacancies-title">
-        <div className="about-hero-visual" style={{ backgroundImage: `url(${heroNetworkImage})` }} aria-hidden="true" />
+        <div className="about-hero-visual" style={{ backgroundImage: `url(${heroImage})` }} aria-hidden="true" />
         <div className="container about-hero-inner">
           <div className="about-hero-copy">
-            <p className="eyebrow light">Careers</p>
-            <h1 id="vacancies-title">Find your next role at SIS Global</h1>
-            <p>Search open vacancies by job title or keyword, then filter by the office location that works for you.</p>
+            <p className="eyebrow light">{page.eyebrow}</p>
+            <h1 id="vacancies-title">{page.title}</h1>
+            {page.lead ? <p>{page.lead}</p> : null}
           </div>
         </div>
       </section>
@@ -89,7 +92,7 @@ export default function VacanciesPage() {
           {results.length ? (
             <ul className="vacancy-list">
               {results.map((vacancy) => (
-                <li key={vacancy.id}>
+                <li key={vacancy.uid}>
                   <article className="vacancy-card">
                     <div>
                       <p className="vacancy-meta">{vacancy.unit} · {vacancy.type}</p>
