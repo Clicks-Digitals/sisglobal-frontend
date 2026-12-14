@@ -1,6 +1,7 @@
 import caseIct from '@/assets/case-ict.jpg'
 import caseTelecom from '@/assets/case-telecom.jpg'
 import caseWorkforce from '@/assets/case-workforce.jpg'
+import homeDifference from '@/assets/home-difference.jpg'
 import homeCareersImage from '@/assets/home-careers.jpg'
 import homeInsightsImage from '@/assets/home-insights.jpg'
 import heroNetworkImage from '@/assets/sis-global-network-hero.png'
@@ -64,7 +65,7 @@ export const homeDocument: Doc<PageSection> = {
       type: 'home-difference',
       eyebrow: 'What Sets Us Apart',
       heading: 'The Expertise You Need. *The Accountability You Expect.*',
-      image: asset(caseWorkforce),
+      image: asset(homeDifference),
       pillars: [
         {
           title: 'Quality & Operational Excellence',

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
+import homeDifferenceImage from '@/assets/home-difference.jpg'
 import Arrow from '@/components/Arrow'
 import DifferenceSection from '@/components/DifferenceSection'
 import LogoMarquee from '@/components/LogoMarquee'
@@ -160,7 +161,7 @@ export function HomeAbout({ section }: { section: HomeAboutSection }) {
 }
 
 export function HomeDifference({ section }: { section: HomeDifferenceSection }) {
-  const image = useImageUrl()(section.image)
+  const image = homeDifferenceImage
   const industries = useIndustries()
   const homeIndustries = homeIndustrySlugs
     .map((slug) => industries.card(slug))
