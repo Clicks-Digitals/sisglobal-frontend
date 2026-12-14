@@ -57,14 +57,14 @@ export function HomeHero({ section }: { section: HomeHeroSection }) {
     video.muted = true
     const play = video.play()
     if (play) play.catch(() => undefined)
-  }, [reducedMotion, active.key])
+  }, [reducedMotion])
 
   const goTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
-    <section className={`hero ${active.key}`} aria-labelledby="hero-title">
+    <section className="hero" aria-labelledby="hero-title">
       <img className="hero-poster" src={heroPosterSrc} alt="" />
       {reducedMotion ? null : (
         <video

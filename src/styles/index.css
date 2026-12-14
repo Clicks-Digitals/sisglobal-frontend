@@ -456,10 +456,6 @@ textarea:focus-visible {
   background: linear-gradient(114deg, #061530 8%, #092046 48%, #0a4a9c);
 }
 
-.hero.hcm { background: linear-gradient(114deg, #061530 8%, #0b2d6d 55%, #1a6ec4); }
-.hero.tso { background: linear-gradient(114deg, #061530 8%, #0a3d6e 55%, #2b87c9); }
-.hero.ict { background: linear-gradient(114deg, #051226 8%, #092046 55%, #0a4a9c); }
-
 .page-curtain {
   position: fixed;
   inset: 0;
