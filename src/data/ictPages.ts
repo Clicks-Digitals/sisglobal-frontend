@@ -660,6 +660,7 @@ export const ictSections: Record<IctSectionId, IctSection> = {
         groups: [
           {
             title: 'HPE Infrastructure Solutions',
+            image: hpeHardware,
             copy: 'HPE technologies can support conventional data center, virtualized, edge and hybrid-cloud environments through integrated compute, storage and infrastructure-management capabilities.',
             paragraphs: ['Depending on the organization’s requirements, solutions may include HPE ProLiant servers, HPE Synergy composable infrastructure, HPE Alletra storage and HPE GreenLake-enabled infrastructure models.'],
             points: [
@@ -674,6 +675,7 @@ export const ictSections: Record<IctSectionId, IctSection> = {
           },
           {
             title: 'Dell Technologies Infrastructure Solutions',
+            image: dellBusiness,
             copy: 'Dell Technologies provides enterprise infrastructure platforms supporting compute, storage, virtualization, hyperconverged infrastructure and data protection.',
             paragraphs: ['Depending on the required architecture, solutions may include Dell PowerEdge servers, Dell PowerStore storage, Dell VxRail hyperconverged infrastructure and Dell PowerProtect data-protection platforms.'],
             points: [

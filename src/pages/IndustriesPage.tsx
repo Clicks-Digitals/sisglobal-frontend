@@ -25,10 +25,6 @@ export default function IndustriesPage() {
               <dd>{list.length}</dd>
             </div>
             <div>
-              <dt>Capabilities</dt>
-              <dd>3</dd>
-            </div>
-            <div>
               <dt>Countries</dt>
               <dd>{globalLocations.length}+</dd>
             </div>

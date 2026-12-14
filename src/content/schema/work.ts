@@ -336,7 +336,7 @@ export const industrySections: Record<string, SectionType> = {
     label: 'Page header and texts',
     description: 'The header and the fixed texts of the Industries page.',
     fixed: true,
-    note: 'The three figures in the header are counted by the website. The success stories shown are the entries under Insights.',
+    note: 'The two figures in the header are counted by the website. The success stories shown are the entries under Insights.',
     fields: [
       text('eyebrow', 'Small label', { role: 'eyebrow' }),
       text('title', 'Page title', { role: 'h1', required: true }),

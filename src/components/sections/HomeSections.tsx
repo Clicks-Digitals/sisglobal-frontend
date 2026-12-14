@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import Arrow from '@/components/Arrow'
@@ -16,6 +16,10 @@ import type {
 } from '@/content/sections'
 import { useImageUrl } from '@/content/store'
 import { techPartners } from '@/data/techPartners'
+import { prefersReducedMotion } from '@/lib/motion'
+
+const heroVideoSrc = '/videos/home-hero.mp4'
+const heroPosterSrc = '/videos/home-hero-poster.jpg'
 
 /* The sections that exist only on the home page. */
 
@@ -31,7 +35,8 @@ const homeIndustrySlugs = [
 export function HomeHero({ section }: { section: HomeHeroSection }) {
   const [searchParams] = useSearchParams()
   const [activeKey, setActiveKey] = useState('tso')
-  const image = useImageUrl()(section.image)
+  const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
+  const videoRef = useRef<HTMLVideoElement>(null)
   const active = section.units.find((unit) => unit.key === activeKey) ?? section.units[0]
 
   useEffect(() => {
@@ -39,13 +44,45 @@ export function HomeHero({ section }: { section: HomeHeroSection }) {
     if (unit === 'hcm' || unit === 'tso' || unit === 'ict') setActiveKey(unit)
   }, [searchParams])
 
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setReducedMotion(media.matches)
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || reducedMotion) return
+    video.muted = true
+    const play = video.play()
+    if (play) play.catch(() => undefined)
+  }, [reducedMotion, active.key])
+
   const goTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
     <section className={`hero ${active.key}`} aria-labelledby="hero-title">
-      <div className="hero-visual" style={image ? { backgroundImage: `url(${image})` } : undefined} aria-hidden="true" />
+      <img className="hero-poster" src={heroPosterSrc} alt="" />
+      {reducedMotion ? null : (
+        <video
+          ref={videoRef}
+          className="hero-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          controls={false}
+          poster={heroPosterSrc}
+          preload="auto"
+          disablePictureInPicture
+          aria-hidden="true"
+        >
+          <source src={heroVideoSrc} type="video/mp4" />
+        </video>
+      )}
       <div className="container hero-content">
         <div className="hero-copy">
           <h1 id="hero-title">{active.title}</h1>

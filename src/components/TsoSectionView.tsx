@@ -11,6 +11,7 @@ import Arrow from '@/components/Arrow'
 import CompanyProfileLink from '@/components/CompanyProfileLink'
 import ContactLink from '@/components/ContactLink'
 import { Steps, WhyFeature } from '@/components/HcmSectionView'
+import IctProducts from '@/components/IctProducts'
 import IntroSplit from '@/components/IntroSplit'
 import LogoMarquee from '@/components/LogoMarquee'
 import type { LogoItem } from '@/components/LogoMarquee'
@@ -644,42 +645,48 @@ function isNavy(block: WorkBlock): boolean {
   return block.type === 'cta' || (block.type === 'section' && block.layout === 'reasons')
 }
 
-function Overview({ blocks, pageId, intro }: { blocks: WorkBlock[]; pageId: string; intro: Intro }) {
+/** The product range sits just before the closing contact band, or at the end when a page has none. */
+function placeCatalog(nodes: ReactNode[], grouped: WorkBlock[][], catalog?: boolean, current?: string) {
+  if (!catalog) return nodes
+  const highlight = <IctProducts key="ict-products" current={current} />
+  const close = grouped.length > 0 && grouped[grouped.length - 1][0].type === 'cta'
+  if (close) nodes.splice(nodes.length - 1, 0, highlight)
+  else nodes.push(highlight)
+  return nodes
+}
+
+function Overview({ blocks, pageId, intro, catalog }: { blocks: WorkBlock[]; pageId: string; intro: Intro; catalog?: boolean }) {
   const surfaces = createSurfaceTones()
   // The first introduction text on the page sits beside the page title, wherever other sections are added around it.
   const introUid = blocks.find((block) => block.type === 'prose')?.uid
-  return (
-    <>
-      {bands(blocks).map((band) => {
-        const [first] = band
-        if (first.type === 'stats') return <StatisticsBar key={first.uid} items={first.items} label={first.title} />
-        return (
-          <SurfaceBand key={first.uid} tone={surfaces.next(isNavy(first))}>
-            {band.map((block) => (
-              <OverviewBlock key={block.uid} block={block} pageId={pageId} intro={block.uid === introUid ? intro : undefined} />
-            ))}
-          </SurfaceBand>
-        )
-      })}
-    </>
-  )
+  const grouped = bands(blocks)
+  const nodes = grouped.map((band) => {
+    const [first] = band
+    if (first.type === 'stats') return <StatisticsBar key={first.uid} items={first.items} label={first.title} />
+    return (
+      <SurfaceBand key={first.uid} tone={surfaces.next(isNavy(first))}>
+        {band.map((block) => (
+          <OverviewBlock key={block.uid} block={block} pageId={pageId} intro={block.uid === introUid ? intro : undefined} />
+        ))}
+      </SurfaceBand>
+    )
+  })
+  return <>{placeCatalog(nodes, grouped, catalog, pageId)}</>
 }
 
-function Service({ blocks, topic }: { blocks: WorkBlock[]; topic: string }) {
+function Service({ blocks, topic, catalog, pageId }: { blocks: WorkBlock[]; topic: string; catalog?: boolean; pageId: string }) {
   const surfaces = createSurfaceTones()
-  return (
-    <>
-      {bands(blocks).map((band) => {
-        const [first] = band
-        if (first.type === 'stats') return <StatisticsBar key={first.uid} items={first.items} label={first.title} />
-        return (
-          <SurfaceBand key={first.uid} tone={first.type === 'cta' ? 'navy' : surfaces.next()}>
-            {band.map((block) => <ServiceBlock key={block.uid} block={block} topic={topic} />)}
-          </SurfaceBand>
-        )
-      })}
-    </>
-  )
+  const grouped = bands(blocks)
+  const nodes = grouped.map((band) => {
+    const [first] = band
+    if (first.type === 'stats') return <StatisticsBar key={first.uid} items={first.items} label={first.title} />
+    return (
+      <SurfaceBand key={first.uid} tone={first.type === 'cta' ? 'navy' : surfaces.next()}>
+        {band.map((block) => <ServiceBlock key={block.uid} block={block} topic={topic} />)}
+      </SurfaceBand>
+    )
+  })
+  return <>{placeCatalog(nodes, grouped, catalog, pageId)}</>
 }
 
 function ServicePreview({ block }: { block: PreviewBlock }) {
@@ -722,6 +729,7 @@ export default function TsoSectionView({
   photoCards = true,
   bulletLists = false,
   profile,
+  catalog = false,
 }: {
   section: WorkPage
   /** The service to show, by its id. Without one, or with one the page does not hold, the overview shows. */
@@ -734,6 +742,8 @@ export default function TsoSectionView({
   /** Show bullet points as a bullet list instead of numbered cards. */
   bulletLists?: boolean
   profile?: CompanyProfile
+  /** ICT pages: the product range and the link to the Identiti catalog. */
+  catalog?: boolean
 }) {
   const view = { partners, photo, photoCards, bulletLists }
   const services = serviceIds(section.blocks)
@@ -747,13 +757,17 @@ export default function TsoSectionView({
     <ViewContext.Provider value={view}>
       <div className={`hcm-section is-${section.id}`}>
         {preview ? (
-          <ServicePreview block={preview} />
+          <>
+            <ServicePreview block={preview} />
+            {catalog ? <IctProducts current={section.id} /> : null}
+          </>
         ) : service.length && topic ? (
-          <Service blocks={service} topic={topic} />
+          <Service blocks={service} topic={topic} catalog={catalog} pageId={section.id} />
         ) : (
           <Overview
             blocks={overview}
             pageId={section.id}
+            catalog={catalog}
             intro={{ title: section.id === 'overview' ? section.title : (section.eyebrow || section.nav), profile }}
           />
         )}

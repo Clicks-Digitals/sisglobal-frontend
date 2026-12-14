@@ -510,6 +510,7 @@ textarea:focus-visible {
   pointer-events: none;
 }
 
+.hero-poster,
 .hero-video {
   position: absolute;
   inset: 0;
@@ -517,6 +518,11 @@ textarea:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-video { display: none; }
 }
 
 .hero-cinematic .hero-visual {
@@ -4669,6 +4675,89 @@ a.work-box:hover {
   margin-top: 8px;
 }
 
+.ict-products-band {
+  border-top: 1px solid var(--line);
+}
+
+.ict-products {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  column-gap: 72px;
+  align-items: start;
+}
+
+.ict-products-copy { min-width: 0; }
+
+.ict-products-copy h2 {
+  margin: 0;
+  max-width: 12em;
+  font-family: 'Manrope', sans-serif;
+  font-size: var(--fs-display-4);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1.08;
+}
+
+.ict-products-copy p {
+  margin: 20px 0 0;
+  max-width: 36rem;
+  color: var(--navy);
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.ict-products-copy .button {
+  margin-top: 28px;
+}
+
+.ict-products-range {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.ict-products-range a {
+  display: grid;
+  gap: 8px;
+  padding: 20px 0 22px;
+  border-bottom: 1px solid var(--line);
+  color: var(--navy);
+  text-decoration: none;
+}
+
+.ict-products-range span {
+  font-family: 'Manrope', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1.25;
+}
+
+.ict-products-range small {
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.ict-products-range a:hover span,
+.ict-products-range a[aria-current="page"] span {
+  color: var(--blue);
+}
+
+.ict-products-range a:focus-visible {
+  outline: var(--btn-focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .ict-products {
+    grid-template-columns: 1fr;
+    row-gap: 32px;
+  }
+}
+
 .tso-cta-final .button {
   flex-shrink: 0;
   text-decoration: none;
@@ -5088,6 +5177,11 @@ a.work-box:hover {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px 40px;
+}
+
+/* Two figures keep the outer places: the count on the left, the type on the right. */
+.about-hero-facts:has(> :nth-child(2):last-child) > :last-child {
+  grid-column: 3;
 }
 
 .about-hero-facts div {

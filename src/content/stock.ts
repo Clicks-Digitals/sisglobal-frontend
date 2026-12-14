@@ -1,6 +1,9 @@
 import caseIct from '@/assets/case-ict.jpg'
 import caseTelecom from '@/assets/case-telecom.jpg'
 import caseWorkforce from '@/assets/case-workforce.jpg'
+import hcmHero from '@/assets/hcm-hero.jpg'
+import ictHero from '@/assets/ict-hero.jpg'
+import tsoHero from '@/assets/tso-hero.jpg'
 import industryFinance from '@/assets/industry-finance.jpg'
 import industryGovernment from '@/assets/industry-government.jpg'
 import industryProfessional from '@/assets/industry-professional.jpg'
@@ -23,9 +26,9 @@ export const insightStock: Record<InsightImage, string> = {
 
 /** The header picture of each business's pages. */
 export const unitHero = {
-  hcm: caseWorkforce,
-  tso: caseTelecom,
-  ict: caseIct,
+  hcm: hcmHero,
+  tso: tsoHero,
+  ict: ictHero,
 }
 
 /** Pictures of the HCM service cards, by the service's built-in title. */

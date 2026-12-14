@@ -266,7 +266,7 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
   const heroLead = pageSection?.lead ?? (pillar ? pillar.intro : selected.intro[0])
   const heroEyebrow = pageSection?.eyebrow ?? (pillar ? pillar.label : selected.label)
   const heroCta = pageSection?.cta ?? null
-  const heroImage = pageSection?.image ?? images[selected.key]
+  const heroImage = images[selected.key]
   const heroProposal = Boolean(tsoSection || hcmSection || ictSection)
   const tsoPreviewIds = tsoNav.filter((item) => item.id !== 'overview').map((item) => item.id)
   const ictPreviewIds = ictNav.filter((item) => item.id !== 'overview').map((item) => item.id)
@@ -312,6 +312,14 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
       : innerNav?.[0]?.id
   const ictTopic = isIctInner(ictSection?.id, topic) ? topic : undefined
   const firstInner = useRef(true)
+
+  const openIctPage = (path: string) => {
+    if (path === location.pathname) {
+      document.getElementById('work-content')?.scrollIntoView({ block: 'start' })
+      return
+    }
+    navigate(path, { state: { landAtIntroduction: true } })
+  }
 
   useEffect(() => {
     firstInner.current = true
@@ -403,9 +411,7 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
         activeId={subnavActive}
         onSelect={(id) => {
           if (isIct) {
-            const path = id === 'overview' ? '/what-we-do/ict' : `/what-we-do/ict/${id}`
-            navigate(path)
-            window.scrollTo({ top: 0, left: 0 })
+            openIctPage(id === 'overview' ? '/what-we-do/ict' : `/what-we-do/ict/${id}`)
             return
           }
           if (isTso) {
@@ -428,9 +434,9 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
                   items={ictAreaPills.map((item) => ({ ...item, children: work.ictInnerLinks(item.id) }))}
                   label={ictProductsPage || ictProductLine ? 'Identiti ICT products' : 'Identiti ICT services'}
                   activeId={ictSolutionLine || ictProductLine ? (ictSection?.id ?? '') : ''}
-                  onSelect={(id) => navigate(`/what-we-do/ict/${id}`)}
+                  onSelect={(id) => openIctPage(`/what-we-do/ict/${id}`)}
                   activeChildId={ictTopic}
-                  onSelectChild={(id, inner) => navigate(`/what-we-do/ict/${id}/${inner}`)}
+                  onSelectChild={(id, inner) => openIctPage(`/what-we-do/ict/${id}/${inner}`)}
                 />
               ) : null}
               {innerNav && activeInner ? (
@@ -469,6 +475,7 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
             photo={ictPhoto}
             photoCards={false}
             bulletLists
+            catalog={ictSection.id === 'overview' || ictProductsPage || ictProductLine}
             profile={ictSection.id === 'overview' && !ictPreview ? companyProfile('ict') : undefined}
           />
         ) : hcmSection ? (

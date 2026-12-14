@@ -60,10 +60,6 @@ export default function InsightKindPage({ kind: kindId }: { kind: InsightKind })
               <dd>{items.length}</dd>
             </div>
             <div>
-              <dt>Units</dt>
-              <dd>3</dd>
-            </div>
-            <div>
               <dt>Focus</dt>
               <dd>{copy.focus}</dd>
             </div>
