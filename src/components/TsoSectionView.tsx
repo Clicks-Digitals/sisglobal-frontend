@@ -18,6 +18,8 @@ import type { LogoItem } from '@/components/LogoMarquee'
 import StatisticsBar from '@/components/StatisticsBar'
 import { SurfaceBand, createSurfaceTones } from '@/components/SurfaceBand'
 import { ownerOf, serviceIds } from '@/content/workBlocks'
+import { cardPhotoKey } from '@/content/workRules'
+import { ictAssignedPhoto } from '@/data/ictImages'
 import type { CtaBlock, PreviewBlock, SectionBlock, WorkBlock, WorkBrand, WorkBrandGroup, WorkGroup, WorkLine, WorkPage, WorkPartner } from '@/content/work'
 import { SERVICE_CTA_LABEL } from '@/content/workUpgrade'
 import type { CompanyProfile } from '@/data/companyProfiles'
@@ -274,7 +276,7 @@ function Cards({
           const media = withPhoto ? (
             <div className="tso-card-media" data-curtain>
               {/* A card without a picture of its own gets the stock picture, whatever its wording. */}
-              <img src={item.image ?? photo('card')} alt={item.imageAlt ?? ''} />
+              <img src={ictAssignedPhoto(cardPhotoKey(item)) ?? item.image ?? photo(cardPhotoKey(item))} alt={item.imageAlt ?? ''} />
               <span>{String(index + 1).padStart(2, '0')}</span>
             </div>
           ) : (

@@ -1,4 +1,30 @@
+import connectivity from '@/assets/ict-connectivity/connectivity.webp'
+import enterpriseNetworking from '@/assets/ict-connectivity/enterprise-networking.webp'
+import enterpriseWifi from '@/assets/ict-connectivity/enterprise-wifi.webp'
+import indoorCellular from '@/assets/ict-connectivity/indoor-cellular.webp'
+import networkDesign from '@/assets/ict-connectivity/network-design.webp'
+import structuredCabling from '@/assets/ict-connectivity/structured-cabling.webp'
 import { tsoPhoto } from '@/data/tsoImages'
+
+/** Pictures supplied for Connectivity, matched to the page each filename names. */
+const connectivityPhotos: Record<string, string> = {
+  connectivity: connectivity,
+  'Connectivity & Network Infrastructure': connectivity,
+  'enterprise-networking': enterpriseNetworking,
+  'Enterprise Networking & Intelligent Connectivity': enterpriseNetworking,
+  'enterprise-wifi': enterpriseWifi,
+  'Enterprise Wi-Fi & Intelligent Wireless': enterpriseWifi,
+  'indoor-cellular': indoorCellular,
+  'Indoor Cellular Connectivity': indoorCellular,
+  'structured-cabling': structuredCabling,
+  'Structured Cabling & Fiber Infrastructure': structuredCabling,
+  'network-design': networkDesign,
+  'Network Design, Integration & Lifecycle Support': networkDesign,
+}
+
+export function ictAssignedPhoto(key: string) {
+  return connectivityPhotos[key]
+}
 
 const byKey: Record<string, string> = {
   overview: tsoPhoto('overview'),
@@ -73,5 +99,5 @@ const byKey: Record<string, string> = {
 }
 
 export function ictPhoto(key: string) {
-  return byKey[key] ?? tsoPhoto(key)
+  return connectivityPhotos[key] ?? byKey[key] ?? tsoPhoto(key)
 }

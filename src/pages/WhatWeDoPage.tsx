@@ -19,7 +19,7 @@ import { useWorkPages } from '@/content/work'
 import { ownerOf, serviceIds } from '@/content/workBlocks'
 import { hcmNav } from '@/data/hcmPages'
 import { ictNav, ictOverviewNav, ictProductNav, ictSolutionNav, isIctInner, type IctSectionId } from '@/data/ictPages'
-import { ictPhoto } from '@/data/ictImages'
+import { ictAssignedPhoto, ictPhoto } from '@/data/ictImages'
 import { techPartners } from '@/data/techPartners'
 import { tsoInnerNav, tsoNav, type TsoSectionId } from '@/data/tsoPages'
 import { workServices } from '@/data/workContent'
@@ -266,7 +266,6 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
   const heroLead = pageSection?.lead ?? (pillar ? pillar.intro : selected.intro[0])
   const heroEyebrow = pageSection?.eyebrow ?? (pillar ? pillar.label : selected.label)
   const heroCta = pageSection?.cta ?? null
-  const heroImage = images[selected.key]
   const heroProposal = Boolean(tsoSection || hcmSection || ictSection)
   const tsoPreviewIds = tsoNav.filter((item) => item.id !== 'overview').map((item) => item.id)
   const ictPreviewIds = ictNav.filter((item) => item.id !== 'overview').map((item) => item.id)
@@ -311,6 +310,16 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
       ? anchorOwner
       : innerNav?.[0]?.id
   const ictTopic = isIctInner(ictSection?.id, topic) ? topic : undefined
+  const connectivityKey = ictSection?.id === 'connectivity' ? (ictTopic || 'connectivity') : undefined
+  const connectivityTopic = ictTopic
+    ? ictSection?.blocks.find((block) => block.type === 'section' && block.id === ictTopic)
+    : undefined
+  const heroImage = (connectivityKey ? ictAssignedPhoto(connectivityKey) : undefined) ?? images[selected.key]
+  const shownEyebrow = connectivityTopic?.type === 'section' ? 'Connectivity & Network Infrastructure' : heroEyebrow
+  const shownTitle = connectivityTopic?.type === 'section' ? connectivityTopic.title : heroTitle
+  const shownLead = connectivityTopic?.type === 'section' && connectivityTopic.paragraphs?.[0]
+    ? connectivityTopic.paragraphs[0]
+    : heroLead
   const firstInner = useRef(true)
 
   const openIctPage = (path: string) => {
@@ -383,9 +392,9 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
         <div className="about-hero-visual" style={{ backgroundImage: `url(${heroImage})` }} aria-hidden="true" />
         <div className="container about-hero-inner">
           <div className="about-hero-copy">
-            <p className="eyebrow light">{heroEyebrow}</p>
-            <h1 id="work-title">{heroTitle}</h1>
-            <p>{heroLead}</p>
+            <p className="eyebrow light">{shownEyebrow}</p>
+            <h1 id="work-title">{shownTitle}</h1>
+            <p>{shownLead}</p>
             {heroCta || heroProposal ? (
               <div className="about-hero-actions">
                 {heroCta ? (
