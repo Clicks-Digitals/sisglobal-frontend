@@ -779,7 +779,7 @@ textarea:focus-visible {
 }
 
 .service-switcher button.active {
-  box-shadow: inset 0 3px 0 var(--accent-soft);
+  box-shadow: inset 0 3px 0 var(--accent-soft), inset 0 0 32px rgba(186, 214, 255, .22);
 }
 
 .service-switcher button > span { font-size: 12px; color: var(--accent-soft); margin-right: 12px; }
@@ -8520,4 +8520,111 @@ a.about-card:hover { border-color: var(--navy); }
 /* Holds the page open while the website checks whether an address still exists, so the footer does not jump up and back. */
 .content-wait {
   min-height: 100vh;
+}
+
+/* Corner chat control. The bubble is the button. The note appears once a minute. */
+.help-prompt {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 62px;
+  height: 68px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.help-prompt:focus-visible {
+  outline: var(--btn-focus);
+  outline-offset: 4px;
+  border-radius: 22px;
+}
+
+.help-prompt-shape {
+  display: block;
+  width: 62px;
+  height: 68px;
+  overflow: visible;
+  filter: drop-shadow(0 10px 18px rgba(9, 32, 70, .28));
+}
+
+.help-prompt-bubble {
+  fill: var(--navy);
+  stroke: none;
+  transition: fill var(--dur-fast) var(--ease);
+}
+
+.help-prompt-dot {
+  fill: #fff;
+  transition: fill var(--dur-fast) var(--ease);
+}
+
+.help-prompt.is-on-dark .help-prompt-bubble {
+  fill: #fff;
+}
+
+.help-prompt.is-on-dark .help-prompt-dot {
+  fill: var(--navy);
+}
+
+.help-prompt-note {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 22px);
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
+}
+
+.help-prompt-note::after {
+  content: '';
+  position: absolute;
+  right: 22px;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+
+.help-prompt-note.is-open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-prompt-note {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media print {
+  .help-prompt {
+    display: none;
+  }
+}
+
+/* Keep the homepage tabs clear of the corner control on narrower screens. */
+@media (max-width: 1280px) {
+  .hero .service-switcher {
+    width: min(var(--content-width), calc(100% - var(--page-pad) - 96px));
+    margin-left: var(--page-pad);
+    margin-right: 0;
+  }
 }

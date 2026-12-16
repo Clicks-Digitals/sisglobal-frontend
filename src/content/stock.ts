@@ -4,10 +4,11 @@ import caseWorkforce from '@/assets/case-workforce.jpg'
 import hcmHero from '@/assets/hcm-hero.jpg'
 import ictHero from '@/assets/ict-hero.jpg'
 import tsoHero from '@/assets/tso-hero.jpg'
-import industryFinance from '@/assets/industry-finance.jpg'
-import industryGovernment from '@/assets/industry-government.jpg'
-import industryProfessional from '@/assets/industry-professional.jpg'
-import homeCareers from '@/assets/home-careers.jpg'
+import hcmEmployee from '@/assets/hcm-services/employee.jpg'
+import hcmGovernment from '@/assets/hcm-services/government.jpg'
+import hcmOffboarding from '@/assets/hcm-services/offboarding.jpg'
+import hcmPayroll from '@/assets/hcm-services/payroll.jpg'
+import hcmWorkforce from '@/assets/hcm-services/workforce.jpg'
 import heroNetworkImage from '@/assets/sis-global-network-hero.png'
 import type { InsightImage } from '@/data/insights'
 
@@ -33,11 +34,11 @@ export const unitHero = {
 
 /** Pictures of the HCM service cards, by the service's built-in title. */
 export const hcmServicePhotos: Record<string, string> = {
-  'Employee Administration': caseWorkforce,
-  'Payroll, Compensation & Benefits': industryFinance,
-  'Government Relations, Compliance & Employee Mobility': industryGovernment,
-  'Workforce Management': industryProfessional,
-  'Offboarding & Final Settlement': homeCareers,
+  'Employee Administration': hcmEmployee,
+  'Payroll, Compensation & Benefits': hcmPayroll,
+  'Government Relations, Compliance & Employee Mobility': hcmGovernment,
+  'Workforce Management': hcmWorkforce,
+  'Offboarding & Final Settlement': hcmOffboarding,
 }
 
 export const hcmServiceFallback = caseWorkforce

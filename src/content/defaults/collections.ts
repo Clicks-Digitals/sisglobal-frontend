@@ -1,4 +1,7 @@
 import heroNetworkImage from '@/assets/sis-global-network-hero.png'
+import storyNovotel from '@/assets/stories/novotel.jpg'
+import storySamref from '@/assets/stories/samref.jpg'
+import storySheraton from '@/assets/stories/sheraton.jpg'
 import type { InsightsSection, VacanciesSection, VacancyEntry } from '@/content/collections'
 import { asset } from '@/content/images'
 import { insightStock } from '@/content/stock'
@@ -48,7 +51,15 @@ export const insightsDocument: Doc<InsightsSection> = {
         type: 'insight',
         slug: id,
         ...insight,
-        photo: asset(insightStock[insight.image]),
+        photo: asset(
+          id === 'telecom-site-delivery'
+            ? storySheraton
+            : id === 'workforce-for-public-services'
+              ? storySamref
+              : id === 'enterprise-ict-refresh'
+                ? storyNovotel
+                : insightStock[insight.image],
+        ),
         body: [...insight.body],
       }),
     ),

@@ -2,6 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import homeDifferenceImage from '@/assets/home-difference.jpg'
+import homeInsightsImage from '@/assets/home-insights.jpg'
+import homeWorkImage from '@/assets/home-work.jpg'
+import storyNovotel from '@/assets/stories/novotel.jpg'
+import storySamref from '@/assets/stories/samref.jpg'
+import storySheraton from '@/assets/stories/sheraton.jpg'
+import homeHcmImage from '@/assets/home-hcm.jpg'
+import homeIctImage from '@/assets/home-ict.jpg'
+import homeTsoImage from '@/assets/home-tso.jpg'
 import Arrow from '@/components/Arrow'
 import DifferenceSection from '@/components/DifferenceSection'
 import LogoMarquee from '@/components/LogoMarquee'
@@ -19,8 +27,23 @@ import { useImageUrl } from '@/content/store'
 import { techPartners } from '@/data/techPartners'
 import { prefersReducedMotion } from '@/lib/motion'
 
-const heroVideoSrc = '/videos/home-hero.mp4'
-const heroPosterSrc = '/videos/home-hero-poster.jpg'
+const heroVideoSrc = '/videos/home-hero.mp4?v=2'
+const heroPosterSrc = '/videos/home-hero-poster.jpg?v=2'
+
+/** Where each business begins in the hero reel: people, then field work, then the data center. */
+const heroCues = [
+  { key: 'hcm', at: 0 },
+  { key: 'tso', at: 17.167 },
+  { key: 'ict', at: 37.333 },
+] as const
+
+function unitAt(time: number) {
+  let key: (typeof heroCues)[number]['key'] = 'hcm'
+  for (const cue of heroCues) {
+    if (time + 0.08 >= cue.at) key = cue.key
+  }
+  return key
+}
 
 /* The sections that exist only on the home page. */
 
@@ -35,15 +58,19 @@ const homeIndustrySlugs = [
 
 export function HomeHero({ section }: { section: HomeHeroSection }) {
   const [searchParams] = useSearchParams()
-  const [activeKey, setActiveKey] = useState('tso')
+  const [activeKey, setActiveKey] = useState('hcm')
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
   const videoRef = useRef<HTMLVideoElement>(null)
   const active = section.units.find((unit) => unit.key === activeKey) ?? section.units[0]
 
   useEffect(() => {
     const unit = searchParams.get('unit')
-    if (unit === 'hcm' || unit === 'tso' || unit === 'ict') setActiveKey(unit)
-  }, [searchParams])
+    if (unit !== 'hcm' && unit !== 'tso' && unit !== 'ict') return
+    const cue = heroCues.find((item) => item.key === unit)
+    setActiveKey(unit)
+    const video = videoRef.current
+    if (video && cue && !reducedMotion) video.currentTime = cue.at
+  }, [searchParams, reducedMotion])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -58,7 +85,24 @@ export function HomeHero({ section }: { section: HomeHeroSection }) {
     video.muted = true
     const play = video.play()
     if (play) play.catch(() => undefined)
+    const follow = () => setActiveKey(unitAt(video.currentTime))
+    video.addEventListener('timeupdate', follow)
+    video.addEventListener('seeked', follow)
+    return () => {
+      video.removeEventListener('timeupdate', follow)
+      video.removeEventListener('seeked', follow)
+    }
   }, [reducedMotion])
+
+  const showUnit = (key: string) => {
+    const cue = heroCues.find((item) => item.key === key)
+    const video = videoRef.current
+    setActiveKey(key)
+    if (!video || !cue || reducedMotion) return
+    video.currentTime = cue.at
+    const play = video.play()
+    if (play) play.catch(() => undefined)
+  }
 
   const goTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -104,7 +148,7 @@ export function HomeHero({ section }: { section: HomeHeroSection }) {
               role="tab"
               aria-selected={selected}
               className={selected ? 'active' : ''}
-              onClick={() => setActiveKey(unit.key)}
+              onClick={() => showUnit(unit.key)}
             >
               <span>0{index + 1}</span>
               <b>{unit.label}</b>
@@ -115,6 +159,12 @@ export function HomeHero({ section }: { section: HomeHeroSection }) {
       </div>
     </section>
   )
+}
+
+const homeServiceImages: Record<string, string> = {
+  hcm: homeHcmImage,
+  tso: homeTsoImage,
+  ict: homeIctImage,
 }
 
 export function HomeAbout({ section }: { section: HomeAboutSection }) {
@@ -142,7 +192,7 @@ export function HomeAbout({ section }: { section: HomeAboutSection }) {
           <div id="services" className="service-cards">
             {section.cards.map((card) => (
               <Link key={card.key} className={`service-card service-${card.key}`} to={card.link.to}>
-                <img src={imageUrl(card.image)} alt={card.image?.alt ?? ''} />
+                <img src={homeServiceImages[card.key] ?? imageUrl(card.image)} alt={card.image?.alt ?? ''} />
                 <div className="service-card-copy">
                   <span className="service-card-label">{card.label}</span>
                   <h3>{card.title}</h3>
@@ -196,10 +246,17 @@ export function HomeDifference({ section }: { section: HomeDifferenceSection }) 
   )
 }
 
+const storyPhotos: Record<string, string> = {
+  'telecom-site-delivery': storySheraton,
+  'workforce-for-public-services': storySamref,
+  'enterprise-ict-refresh': storyNovotel,
+}
+
 export function HomeStories({ section }: { section: HomeStoriesSection }) {
   const stories = useInsights().byKind('story')
   const featuredStory = stories[0]
   const moreStories = stories.slice(1, 3)
+  const storyPicture = (story: { id: string; picture: string }) => storyPhotos[story.id] ?? story.picture
   return (
     <section id="cases" className="case-section section">
       <div className="container">
@@ -221,7 +278,7 @@ export function HomeStories({ section }: { section: HomeStoriesSection }) {
           {featuredStory ? (
             <Link className="case-card is-featured" to={`/insights/${featuredStory.id}`}>
               <div className="case-art-wrap" data-curtain>
-                <img className="case-art" src={featuredStory.picture} alt={featuredStory.pictureAlt} />
+                <img className="case-art" src={storyPicture(featuredStory)} alt={featuredStory.pictureAlt} />
                 <span>{section.featured}</span>
               </div>
               <div className="case-content">
@@ -237,7 +294,7 @@ export function HomeStories({ section }: { section: HomeStoriesSection }) {
           {moreStories.map((story) => (
             <Link key={story.uid} className="case-card" data-art={story.image} to={`/insights/${story.id}`}>
               <div className="case-art-wrap" data-curtain>
-                <img className="case-art" src={story.picture} alt={story.pictureAlt} />
+                <img className="case-art" src={storyPicture(story)} alt={story.pictureAlt} />
               </div>
               <div className="case-content">
                 <span>{story.topic}</span>
@@ -259,6 +316,11 @@ export function HomeStories({ section }: { section: HomeStoriesSection }) {
   )
 }
 
+const homeSplitImages: Record<string, string> = {
+  careers: homeWorkImage,
+  insights: homeInsightsImage,
+}
+
 export function HomeSplit({ section }: { section: HomeSplitSection }) {
   const imageUrl = useImageUrl()
   return (
@@ -268,7 +330,7 @@ export function HomeSplit({ section }: { section: HomeSplitSection }) {
           {/* Decoration unless the editor described the picture. */}
           <img
             className="home-split-photo"
-            src={imageUrl(pane.image)}
+            src={homeSplitImages[pane.key] ?? imageUrl(pane.image)}
             alt={pane.image?.alt ?? ''}
             aria-hidden={pane.image?.alt ? undefined : 'true'}
           />

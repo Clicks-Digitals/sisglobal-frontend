@@ -24,7 +24,7 @@ function ServiceCards({ items }: { items: HcmCard[] }) {
         {items.map((item, index) => (
           <li key={index} className="tso-card">
             <div className="tso-card-media" data-curtain>
-              <img src={item.image ?? hcmServicePhotos[item.title] ?? hcmServiceFallback} alt={item.imageAlt ?? ''} />
+              <img src={hcmServicePhotos[item.title] ?? item.image ?? hcmServiceFallback} alt={item.imageAlt ?? ''} />
               <span>{String(index + 1).padStart(2, '0')}</span>
             </div>
             <div className="tso-card-body">

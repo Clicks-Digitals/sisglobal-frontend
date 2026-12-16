@@ -1,8 +1,8 @@
-import caseIct from '@/assets/case-ict.jpg'
-import caseTelecom from '@/assets/case-telecom.jpg'
-import caseWorkforce from '@/assets/case-workforce.jpg'
+import homeHcm from '@/assets/home-hcm.jpg'
+import homeIct from '@/assets/home-ict.jpg'
+import homeTso from '@/assets/home-tso.jpg'
 import homeDifference from '@/assets/home-difference.jpg'
-import homeCareersImage from '@/assets/home-careers.jpg'
+import homeWorkImage from '@/assets/home-work.jpg'
 import homeInsightsImage from '@/assets/home-insights.jpg'
 import heroNetworkImage from '@/assets/sis-global-network-hero.png'
 import { asset } from '@/content/images'
@@ -39,7 +39,7 @@ export const homeDocument: Doc<PageSection> = {
           title: 'Build Stronger Teams',
           copy: 'Find the right talent and simplify HR operations with recruitment, payroll and workforce management built around your business.',
           link: { label: 'Explore', to: '/what-we-do/hcm' },
-          image: asset(caseWorkforce),
+          image: asset(homeHcm),
         },
         {
           key: 'tso',
@@ -47,7 +47,7 @@ export const homeDocument: Doc<PageSection> = {
           title: 'Keep Your Network Performing',
           copy: 'Build, maintain and optimize your telecom networks with expert engineering, field services and coordinated logistics support.',
           link: { label: 'Explore', to: '/what-we-do/tso' },
-          image: asset(caseTelecom),
+          image: asset(homeTso),
         },
         {
           key: 'ict',
@@ -55,7 +55,7 @@ export const homeDocument: Doc<PageSection> = {
           title: 'Put Technology to Work',
           copy: 'Connect, protect and automate your business with integrated ICT solutions and technology supply, from design to ongoing support.',
           link: { label: 'Explore', to: '/what-we-do/ict' },
-          image: asset(caseIct),
+          image: asset(homeIct),
         },
       ],
     },
@@ -110,7 +110,7 @@ export const homeDocument: Doc<PageSection> = {
           heading: 'Build what’s next\n*with us*',
           copy: 'Find your next opportunity. Explore our open vacancies.',
           link: { label: 'Explore Vacancies', to: '/vacancies' },
-          image: asset(homeCareersImage),
+          image: asset(homeWorkImage),
         },
         {
           key: 'insights',

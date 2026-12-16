@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
 
 import HashScroll from '@/components/HashScroll'
+import HelpPrompt from '@/components/HelpPrompt'
 import PageCurtain from '@/components/PageCurtain'
 import SiteFooter from '@/components/SiteFooter'
 import SiteGate from '@/components/SiteGate'
@@ -55,6 +56,7 @@ export default function App() {
         </Routes>
         </SiteGate>
         <SiteFooter />
+        <HelpPrompt />
       </div>
     </BrowserRouter>
   )
