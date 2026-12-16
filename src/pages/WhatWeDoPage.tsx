@@ -310,12 +310,26 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
       ? anchorOwner
       : innerNav?.[0]?.id
   const ictTopic = isIctInner(ictSection?.id, topic) ? topic : undefined
-  const connectivityKey = ictSection?.id === 'connectivity' ? (ictTopic || 'connectivity') : undefined
+  const ictPhotoKey = ictSolutionLine || ictProductLine
+    ? ({
+        'connectivity-overview': 'connectivity',
+        'data-centers-overview': 'data-centers',
+        'smart-cities-overview': 'smart-cities',
+        'intelligent-ops-overview': 'intelligent-ops',
+        'audiovisual-overview': 'audiovisual',
+        'physical-security-overview': 'physical-security',
+        'hardware-overview': 'hardware',
+        'printing-overview': 'printing',
+        'software-overview': 'software',
+      } as Record<string, string>)[ictTopic ?? ''] || ictTopic || ictSection?.id
+    : undefined
   const connectivityTopic = ictTopic
     ? ictSection?.blocks.find((block) => block.type === 'section' && block.id === ictTopic)
     : undefined
-  const heroImage = (connectivityKey ? ictAssignedPhoto(connectivityKey) : undefined) ?? images[selected.key]
-  const shownEyebrow = connectivityTopic?.type === 'section' ? 'Connectivity & Network Infrastructure' : heroEyebrow
+  const heroImage = (ictPhotoKey ? ictAssignedPhoto(ictPhotoKey) : undefined) ?? images[selected.key]
+  const shownEyebrow = ictSection?.id === 'connectivity' && connectivityTopic?.type === 'section'
+    ? 'Connectivity & Network Infrastructure'
+    : heroEyebrow
   const shownTitle = connectivityTopic?.type === 'section' ? connectivityTopic.title : heroTitle
   const shownLead = connectivityTopic?.type === 'section' && connectivityTopic.paragraphs?.[0]
     ? connectivityTopic.paragraphs[0]
