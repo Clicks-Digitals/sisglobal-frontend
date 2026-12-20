@@ -946,9 +946,9 @@ textarea:focus-visible {
 .service-hcm { background: #0b2d6d; }
 .service-tso { background: var(--navy); }
 .service-ict { background: #0a4a9c; }
-.service-hcm img { object-position: center 62%; }
-.service-tso img { object-position: center 40%; }
-.service-ict img { object-position: center 45%; }
+.service-hcm img { object-position: center 38%; }
+.service-tso img { object-position: 58% 42%; }
+.service-ict img { object-position: 62% 42%; }
 
 .service-card::after {
   content: '';
@@ -1160,7 +1160,7 @@ textarea:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 88%;
+  object-position: 46% 22%;
 }
 
 .difference-faq article {
