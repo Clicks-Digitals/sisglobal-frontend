@@ -27,8 +27,8 @@ import { useImageUrl } from '@/content/store'
 import { techPartners } from '@/data/techPartners'
 import { prefersReducedMotion } from '@/lib/motion'
 
-const heroVideoSrc = '/videos/home-hero.mp4?v=8'
-const heroPosterSrc = '/videos/home-hero-poster.jpg?v=8'
+const heroVideoSrc = '/videos/home-hero.mp4?v=9'
+const heroPosterSrc = '/videos/home-hero-poster.jpg?v=9'
 
 /** Where each business begins in the hero reel: people, then field work, then the data center. */
 const heroCues = [
@@ -128,7 +128,6 @@ export function HomeHero({ section }: { section: HomeHeroSection }) {
           <source src={heroVideoSrc} type="video/mp4" />
         </video>
       )}
-      <span className="hero-grain" aria-hidden="true" />
       <div className="container hero-content">
         <div className="hero-copy">
           <h1 id="hero-title">{active.title}</h1>
