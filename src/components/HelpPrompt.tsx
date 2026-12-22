@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+
+import chatIconNavy from '@/assets/chat-icon-navy.png'
+import chatIconWhite from '@/assets/chat-icon-white.png'
 
 const MINUTE = 60_000
 const WHATSAPP = 'https://wa.me/966114518700?text=Hello%2C%20I%20need%20help.'
@@ -21,8 +25,18 @@ function darkBehind(el: HTMLElement) {
   const y = box.top + box.height * 0.4
   const previous = el.style.visibility
   el.style.visibility = 'hidden'
-  const hit = document.elementFromPoint(x, y)
+  let hit = document.elementFromPoint(x, y)
   el.style.visibility = previous
+
+  if (hit?.closest('.page-curtain')) {
+    const curtain = document.querySelector<HTMLElement>('.page-curtain')
+    if (curtain) {
+      const curtainVisibility = curtain.style.visibility
+      curtain.style.visibility = 'hidden'
+      hit = document.elementFromPoint(x, y)
+      curtain.style.visibility = curtainVisibility
+    }
+  }
 
   let node = hit
   while (node) {
@@ -44,6 +58,7 @@ function darkBehind(el: HTMLElement) {
 /** A corner chat bubble. After a minute it offers WhatsApp and leaves the note up. */
 export default function HelpPrompt() {
   const linkRef = useRef<HTMLAnchorElement>(null)
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const [onDark, setOnDark] = useState(false)
 
@@ -65,14 +80,20 @@ export default function HelpPrompt() {
       frame = window.requestAnimationFrame(read)
     }
     read()
+    const started = Date.now()
+    const settle = window.setInterval(() => {
+      read()
+      if (Date.now() - started > 1000) window.clearInterval(settle)
+    }, 120)
     window.addEventListener('scroll', schedule, true)
     window.addEventListener('resize', schedule)
     return () => {
+      window.clearInterval(settle)
       window.removeEventListener('scroll', schedule, true)
       window.removeEventListener('resize', schedule)
       if (frame) window.cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [pathname])
 
   return (
     <a
@@ -86,15 +107,8 @@ export default function HelpPrompt() {
       <span className={open ? 'help-prompt-note is-open' : 'help-prompt-note'} aria-hidden="true">
         Need help?
       </span>
-      <svg className="help-prompt-shape" viewBox="0 0 64 70" aria-hidden="true" focusable="false">
-        <path
-          className="help-prompt-bubble"
-          d="M24 3h16a20 20 0 0 1 20 20v8a18 18 0 0 1-18 18h-6c-2 0-3 3-1 6 2 4 4 9 1 12-2 1-5-1-5-4 0-6-1-11-3-14h-4a20 20 0 0 1-20-20v-6a20 20 0 0 1 20-20z"
-        />
-        <circle className="help-prompt-dot" cx="24" cy="28" r="2.15" />
-        <circle className="help-prompt-dot" cx="32" cy="28" r="2.15" />
-        <circle className="help-prompt-dot" cx="40" cy="28" r="2.15" />
-      </svg>
+      <img className="help-prompt-icon help-prompt-icon-navy" src={chatIconNavy} alt="" />
+      <img className="help-prompt-icon help-prompt-icon-white" src={chatIconWhite} alt="" />
     </a>
   )
 }

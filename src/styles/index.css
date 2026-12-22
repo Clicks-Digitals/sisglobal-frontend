@@ -974,7 +974,7 @@ textarea:focus-visible {
 .service-ict { background: #0a4a9c; }
 .service-hcm img { object-position: center 38%; }
 .service-tso img { object-position: 58% 42%; }
-.service-ict img { object-position: 62% 42%; }
+.service-ict img { object-position: 38% 72%; }
 
 .service-card::after {
   content: '';
@@ -8554,8 +8554,8 @@ a.about-card:hover { border-color: var(--navy); }
   right: max(18px, env(safe-area-inset-right));
   bottom: max(18px, env(safe-area-inset-bottom));
   z-index: 40;
-  width: 62px;
-  height: 68px;
+  width: 64px;
+  height: 64px;
   color: #fff;
   text-decoration: none;
 }
@@ -8566,31 +8566,24 @@ a.about-card:hover { border-color: var(--navy); }
   border-radius: 22px;
 }
 
-.help-prompt-shape {
+.help-prompt-icon {
   display: block;
-  width: 62px;
-  height: 68px;
-  overflow: visible;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
   filter: drop-shadow(0 10px 18px rgba(9, 32, 70, .28));
 }
 
-.help-prompt-bubble {
-  fill: var(--navy);
-  stroke: none;
-  transition: fill var(--dur-fast) var(--ease);
+.help-prompt-icon-white {
+  display: none;
 }
 
-.help-prompt-dot {
-  fill: #fff;
-  transition: fill var(--dur-fast) var(--ease);
+.help-prompt.is-on-dark .help-prompt-icon-navy {
+  display: none;
 }
 
-.help-prompt.is-on-dark .help-prompt-bubble {
-  fill: #fff;
-}
-
-.help-prompt.is-on-dark .help-prompt-dot {
-  fill: var(--navy);
+.help-prompt.is-on-dark .help-prompt-icon-white {
+  display: block;
 }
 
 .help-prompt-note {
