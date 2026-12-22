@@ -27,14 +27,14 @@ import { useImageUrl } from '@/content/store'
 import { techPartners } from '@/data/techPartners'
 import { prefersReducedMotion } from '@/lib/motion'
 
-const heroVideoSrc = '/videos/home-hero.mp4?v=4'
-const heroPosterSrc = '/videos/home-hero-poster.jpg?v=4'
+const heroVideoSrc = '/videos/home-hero.mp4?v=6'
+const heroPosterSrc = '/videos/home-hero-poster.jpg?v=6'
 
 /** Where each business begins in the hero reel: people, then field work, then the data center. */
 const heroCues = [
   { key: 'hcm', at: 0 },
-  { key: 'tso', at: 14.199 },
-  { key: 'ict', at: 29.999 },
+  { key: 'tso', at: 19.167 },
+  { key: 'ict', at: 39.333 },
 ] as const
 
 function unitAt(time: number) {
@@ -128,6 +128,7 @@ export function HomeHero({ section }: { section: HomeHeroSection }) {
           <source src={heroVideoSrc} type="video/mp4" />
         </video>
       )}
+      <span className="hero-grain" aria-hidden="true" />
       <div className="container hero-content">
         <div className="hero-copy">
           <h1 id="hero-title">{active.title}</h1>

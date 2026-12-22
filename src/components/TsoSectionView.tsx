@@ -24,6 +24,7 @@ import type { CtaBlock, PreviewBlock, SectionBlock, WorkBlock, WorkBrand, WorkBr
 import { SERVICE_CTA_LABEL } from '@/content/workUpgrade'
 import type { CompanyProfile } from '@/data/companyProfiles'
 import { tsoClients } from '@/data/tsoClients'
+import { tsoAssignedPhoto } from '@/data/tsoAssigned'
 import { tsoPhoto } from '@/data/tsoImages'
 
 /*
@@ -43,6 +44,8 @@ const ViewContext = createContext<{
   photoCards?: boolean
   /** Show bullet points as a bullet list instead of numbered cards. */
   bulletLists?: boolean
+  /** The TSO service currently open, used to pick the picture filed under that service. */
+  service?: string
 }>({
   photo: tsoPhoto,
   partners: tsoClients,
@@ -219,6 +222,21 @@ function BulletList({
   )
 }
 
+function cardImage(
+  item: WorkLine,
+  photo: (key: string) => string,
+  photoCards: boolean,
+  service?: string,
+) {
+  const key = cardPhotoKey(item)
+  const assigned = photoCards
+    ? (service ? tsoAssignedPhoto(`${service}::${item.title}`) : undefined)
+      ?? tsoAssignedPhoto(key)
+      ?? tsoAssignedPhoto(item.title)
+    : undefined
+  return ictAssignedPhoto(key) ?? assigned ?? item.image ?? photo(key)
+}
+
 function Cards({
   items,
   withPhoto = false,
@@ -234,7 +252,7 @@ function Cards({
   heading?: 'h2' | 'h3'
   grid?: boolean
 }) {
-  const { photo, photoCards = true } = useView()
+  const { photo, photoCards = true, service } = useView()
   const scroller = useRef<HTMLUListElement>(null)
   const swipe = withPhoto && items.length > 1
   const ictGrid = grid && !photoCards
@@ -275,8 +293,8 @@ function Cards({
           const to = path ?? (hash ? { hash } : undefined)
           const media = withPhoto ? (
             <div className="tso-card-media" data-curtain>
-              {/* A card without a picture of its own gets the stock picture, whatever its wording. */}
-              <img src={ictAssignedPhoto(cardPhotoKey(item)) ?? item.image ?? photo(cardPhotoKey(item))} alt={item.imageAlt ?? ''} />
+              {/* Named pictures win over CMS and stock, including duplicate titles filed under a service. */}
+              <img src={cardImage(item, photo, photoCards, service)} alt={item.imageAlt ?? ''} />
               <span>{String(index + 1).padStart(2, '0')}</span>
             </div>
           ) : (
@@ -747,7 +765,7 @@ export default function TsoSectionView({
   /** ICT pages: the product range and the link to the Identiti catalog. */
   catalog?: boolean
 }) {
-  const view = { partners, photo, photoCards, bulletLists }
+  const view = { partners, photo, photoCards, bulletLists, service: topic }
   const services = serviceIds(section.blocks)
   const preview = previewId
     ? section.blocks.find((block): block is PreviewBlock => block.type === 'preview' && block.line === previewId)

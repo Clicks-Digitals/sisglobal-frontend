@@ -1,5 +1,5 @@
-import connectivitySection from '@/assets/ict-sections/connectivity.jpg'
-import dataCentersSection from '@/assets/ict-sections/data-centers.jpg'
+import connectivitySection from '@/assets/ict-sections/connectivity.webp'
+import dataCentersSection from '@/assets/ict-sections/data-centers.webp'
 import smartCitiesSection from '@/assets/ict-sections/smart-cities.jpg'
 import intelligentOpsSection from '@/assets/ict-sections/intelligent-ops.webp'
 import audiovisualSection from '@/assets/ict-sections/audiovisual.webp'

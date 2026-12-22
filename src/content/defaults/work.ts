@@ -1,5 +1,5 @@
 import { asset } from '@/content/images'
-import { hcmServiceFallback, hcmServicePhotos, unitHero } from '@/content/stock'
+import { hcmHeroes, hcmServiceFallback, hcmServicePhotos, ictPageHeroes, unitHero } from '@/content/stock'
 import type { Doc, ImageRef, Section, SeedDocument } from '@/content/types'
 import { cardPhotoKey, picturedBlocks } from '@/content/workRules'
 import { upgradeWork, type WorkFamily } from '@/content/workUpgrade'
@@ -75,6 +75,10 @@ type Look = { family: WorkFamily; hero: string; photo: (key: string) => string; 
 const tsoLook: Look = { family: 'tso', hero: unitHero.tso, photo: tsoPhoto, photoCards: true }
 const ictLook: Look = { family: 'ict', hero: unitHero.ict, photo: ictPhoto, photoCards: false }
 
+function ictHeroFor(pageId: string) {
+  return ictPageHeroes[pageId] ?? unitHero.ict
+}
+
 /** The logo a brand name is drawn with, as a picture the content can hold. */
 export function brandRef(name: string): ImageRef | undefined {
   const logo = brandLogo(name)
@@ -106,7 +110,7 @@ function workDocument(page: TsoSection | IctSection, cta: string, look: Look): D
         title: page.title,
         lead: page.lead,
         cta,
-        image: asset(look.hero),
+        image: asset(look.family === 'ict' ? ictHeroFor(page.id) : look.hero),
       } as Section,
       ...page.blocks.map((block, index) => blockSection(block, index, pictured.has(index) ? look.photo : undefined)),
     ], look.family, page.id, brandRef),
@@ -139,7 +143,7 @@ function hcmDocument(page: HcmSection): Doc {
       title: page.title,
       lead: page.lead,
       cta: hcmHeroCta[page.id],
-      image: asset(unitHero.hcm),
+      image: asset(hcmHeroes[page.id] ?? unitHero.hcm),
     },
     { uid: 'intro', type: 'hcm-intro', paragraphs: page.body },
   ]

@@ -14,7 +14,7 @@ import StatisticsBar from '@/components/StatisticsBar'
 import { SurfaceBand, createSurfaceTones } from '@/components/SurfaceBand'
 import TsoSectionView from '@/components/TsoSectionView'
 import { companyProfile } from '@/data/companyProfiles'
-import { unitHero } from '@/content/stock'
+import { hcmHeroes, ictPageHeroes, unitHero } from '@/content/stock'
 import { useWorkPages } from '@/content/work'
 import { ownerOf, serviceIds } from '@/content/workBlocks'
 import { hcmNav } from '@/data/hcmPages'
@@ -326,7 +326,10 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
   const connectivityTopic = ictTopic
     ? ictSection?.blocks.find((block) => block.type === 'section' && block.id === ictTopic)
     : undefined
-  const heroImage = (ictPhotoKey ? ictAssignedPhoto(ictPhotoKey) : undefined) ?? images[selected.key]
+  const heroImage = (ictPhotoKey ? ictAssignedPhoto(ictPhotoKey) : undefined)
+    ?? (isHcm ? hcmHeroes[hcmSection?.id ?? 'overview'] : undefined)
+    ?? (isIct ? ictPageHeroes[ictSection?.id ?? 'overview'] : undefined)
+    ?? images[selected.key]
   const shownEyebrow = ictSection?.id === 'connectivity' && connectivityTopic?.type === 'section'
     ? 'Connectivity & Network Infrastructure'
     : heroEyebrow
