@@ -23,6 +23,7 @@ import type {
   HomeSplitSection,
   HomeStoriesSection,
 } from '@/content/sections'
+import { cmsPhoto, preferredPhoto } from '@/content/images'
 import { useImageUrl } from '@/content/store'
 import { techPartners } from '@/data/techPartners'
 import { prefersReducedMotion } from '@/lib/motion'
@@ -192,7 +193,7 @@ export function HomeAbout({ section }: { section: HomeAboutSection }) {
           <div id="services" className="service-cards">
             {section.cards.map((card) => (
               <Link key={card.key} className={`service-card service-${card.key}`} to={card.link.to}>
-                <img src={homeServiceImages[card.key] ?? imageUrl(card.image)} alt={card.image?.alt ?? ''} />
+                <img src={cmsPhoto(imageUrl, card.image, homeServiceImages[card.key])} alt={card.image?.alt ?? ''} />
                 <div className="service-card-copy">
                   <span className="service-card-label">{card.label}</span>
                   <h3>{card.title}</h3>
@@ -211,7 +212,8 @@ export function HomeAbout({ section }: { section: HomeAboutSection }) {
 }
 
 export function HomeDifference({ section }: { section: HomeDifferenceSection }) {
-  const image = homeDifferenceImage
+  const imageUrl = useImageUrl()
+  const image = cmsPhoto(imageUrl, section.image, homeDifferenceImage) ?? homeDifferenceImage
   const industries = useIndustries()
   const homeIndustries = homeIndustrySlugs
     .map((slug) => industries.card(slug))
@@ -256,7 +258,7 @@ export function HomeStories({ section }: { section: HomeStoriesSection }) {
   const stories = useInsights().byKind('story')
   const featuredStory = stories[0]
   const moreStories = stories.slice(1, 3)
-  const storyPicture = (story: { id: string; picture: string }) => storyPhotos[story.id] ?? story.picture
+  const storyPicture = (story: { id: string; picture: string }) => preferredPhoto(story.picture, storyPhotos[story.id]) ?? story.picture
   return (
     <section id="cases" className="case-section section">
       <div className="container">
@@ -330,7 +332,7 @@ export function HomeSplit({ section }: { section: HomeSplitSection }) {
           {/* Decoration unless the editor described the picture. */}
           <img
             className="home-split-photo"
-            src={homeSplitImages[pane.key] ?? imageUrl(pane.image)}
+            src={cmsPhoto(imageUrl, pane.image, homeSplitImages[pane.key])}
             alt={pane.image?.alt ?? ''}
             aria-hidden={pane.image?.alt ? undefined : 'true'}
           />

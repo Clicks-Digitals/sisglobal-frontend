@@ -9,6 +9,7 @@ import { SurfaceBand, createSurfaceTones } from '@/components/SurfaceBand'
 import type { CompanyProfile } from '@/data/companyProfiles'
 import { hcmClients } from '@/data/hcmClients'
 import { hcmHeadings } from '@/content/defaults/work'
+import { preferredPhoto } from '@/content/images'
 import { hcmServiceFallback, hcmServicePhotos } from '@/content/stock'
 import type { HcmCard, HcmPage } from '@/content/work'
 import type { HcmItem } from '@/data/hcmPages'
@@ -24,7 +25,7 @@ function ServiceCards({ items }: { items: HcmCard[] }) {
         {items.map((item, index) => (
           <li key={index} className="tso-card">
             <div className="tso-card-media" data-curtain>
-              <img src={hcmServicePhotos[item.title] ?? item.image ?? hcmServiceFallback} alt={item.imageAlt ?? ''} />
+              <img src={preferredPhoto(item.image, hcmServicePhotos[item.title]) ?? hcmServiceFallback} alt={item.imageAlt ?? ''} />
               <span>{String(index + 1).padStart(2, '0')}</span>
             </div>
             <div className="tso-card-body">

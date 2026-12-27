@@ -17,6 +17,7 @@ import LogoMarquee from '@/components/LogoMarquee'
 import type { LogoItem } from '@/components/LogoMarquee'
 import StatisticsBar from '@/components/StatisticsBar'
 import { SurfaceBand, createSurfaceTones } from '@/components/SurfaceBand'
+import { uploadedPhoto } from '@/content/images'
 import { ownerOf, serviceIds } from '@/content/workBlocks'
 import { cardPhotoKey } from '@/content/workRules'
 import { ictAssignedPhoto } from '@/data/ictImages'
@@ -234,6 +235,7 @@ function cardImage(
       ?? tsoAssignedPhoto(key)
       ?? tsoAssignedPhoto(item.title)
     : undefined
+  if (uploadedPhoto(item.image)) return item.image
   return ictAssignedPhoto(key) ?? assigned ?? item.image ?? photo(key)
 }
 

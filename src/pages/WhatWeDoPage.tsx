@@ -14,6 +14,7 @@ import StatisticsBar from '@/components/StatisticsBar'
 import { SurfaceBand, createSurfaceTones } from '@/components/SurfaceBand'
 import TsoSectionView from '@/components/TsoSectionView'
 import { companyProfile } from '@/data/companyProfiles'
+import { preferredPhoto } from '@/content/images'
 import { hcmHeroes, ictPageHeroes, unitHero } from '@/content/stock'
 import { useWorkPages } from '@/content/work'
 import { ownerOf, serviceIds } from '@/content/workBlocks'
@@ -326,10 +327,14 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
   const connectivityTopic = ictTopic
     ? ictSection?.blocks.find((block) => block.type === 'section' && block.id === ictTopic)
     : undefined
-  const heroImage = (ictPhotoKey ? ictAssignedPhoto(ictPhotoKey) : undefined)
+  const dedicatedHero = (ictPhotoKey ? ictAssignedPhoto(ictPhotoKey) : undefined)
     ?? (isHcm ? hcmHeroes[hcmSection?.id ?? 'overview'] : undefined)
     ?? (isIct ? ictPageHeroes[ictSection?.id ?? 'overview'] : undefined)
     ?? images[selected.key]
+  // Inner ICT topics keep their own header picture. An uploaded CMS hero replaces the page header.
+  const heroImage = ictTopic
+    ? dedicatedHero
+    : (preferredPhoto(pageSection?.image, dedicatedHero) ?? dedicatedHero)
   const shownEyebrow = ictSection?.id === 'connectivity' && connectivityTopic?.type === 'section'
     ? 'Connectivity & Network Infrastructure'
     : heroEyebrow

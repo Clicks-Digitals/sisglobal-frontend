@@ -28,3 +28,28 @@ export function imageUrl(ref: ImageRef | null | undefined, media: MediaMap): str
   if ('media' in ref) return media[String(ref.media)]?.url
   return urlByKey[ref.asset]
 }
+
+/** True when the address is a picture uploaded in the CMS. */
+export function uploadedPhoto(url: string | undefined): url is string {
+  if (!url) return false
+  return /^https?:\/\//.test(url) || url.includes('/media/')
+}
+
+/**
+ * A CMS upload replaces the picture on the page. Older bundled filenames stay
+ * as the fallback, so dedicated photos remain until someone uploads a replacement.
+ */
+export function preferredPhoto(cmsUrl: string | undefined, fallback: string | undefined) {
+  if (uploadedPhoto(cmsUrl)) return cmsUrl
+  return fallback ?? cmsUrl
+}
+
+/** Same rule, when the page still has the original CMS picture reference. */
+export function cmsPhoto(
+  imageUrl: (ref: ImageRef | null | undefined) => string | undefined,
+  ref: ImageRef | null | undefined,
+  fallback: string | undefined,
+) {
+  if (ref && 'media' in ref) return imageUrl(ref) ?? fallback
+  return preferredPhoto(imageUrl(ref), fallback)
+}
