@@ -3,8 +3,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "https://sisglobal-api-production.up.railway.app/sitemap.xml" },
-    { "source": "/robots.txt", "destination": "https://sisglobal-api-production.up.railway.app/robots.txt" },
+    { "source": "/sitemap.xml", "destination": "https://sisglobal.clicksdev.com/sitemap.xml" },
+    { "source": "/robots.txt", "destination": "https://sisglobal.clicksdev.com/robots.txt" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

@@ -25,7 +25,7 @@ import { brandForPath, brandLogos } from '@/data/brand'
  * working, unchanged, when the API is not configured or cannot be reached.
  */
 
-const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
+const API_URL = (import.meta.env.PROD ? 'https://sisglobal.clicksdev.com/api' : import.meta.env.VITE_API_URL)?.replace(/\/+$/, '')
 const CACHE_KEY = 'sis-content'
 const PREVIEW_KEY = 'sis-content-preview'
 const PREVIEW_PARAM = 'cms-preview'
