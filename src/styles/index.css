@@ -4332,6 +4332,31 @@ a.work-box:hover {
   letter-spacing: .08em;
 }
 
+.tso-card-media .tso-card-new,
+.tso-card-body h3 .tso-card-new {
+  position: static;
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 7px;
+  background: var(--navy);
+  color: #fff;
+  font-family: 'Manrope', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  line-height: 1.2;
+  vertical-align: 2px;
+}
+
+.tso-card-media .tso-card-new {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  left: auto;
+  bottom: auto;
+  margin: 0;
+}
+
 .tso-card-num,
 .tso-why span,
 .work-box span,

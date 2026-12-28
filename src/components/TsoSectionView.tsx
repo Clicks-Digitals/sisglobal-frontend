@@ -28,6 +28,19 @@ import { tsoClients } from '@/data/tsoClients'
 import { tsoAssignedPhoto } from '@/data/tsoAssigned'
 import { tsoPhoto } from '@/data/tsoImages'
 
+const newIctCards = [
+  'digital-twins',
+  'process-automation',
+  'digital-signage',
+  'professional-audio',
+  'vehicle-barrier',
+]
+
+function isNewCard(item: WorkLine) {
+  const href = item.href ?? ''
+  return newIctCards.some((id) => href === id || href.endsWith(`/${id}`) || href.endsWith(`#${id}`))
+}
+
 /*
  * Draws an Idarat TSO or Identiti ICT page from its blocks.
  *
@@ -293,18 +306,23 @@ function Cards({
           const path = item.href?.startsWith('/') ? item.href : undefined
           const hash = !path && item.href ? item.href.replace('#', '') : undefined
           const to = path ?? (hash ? { hash } : undefined)
+          const isNew = isNewCard(item)
           const media = withPhoto ? (
             <div className="tso-card-media" data-curtain>
               {/* Named pictures win over CMS and stock, including duplicate titles filed under a service. */}
               <img src={cardImage(item, photo, photoCards, service)} alt={item.imageAlt ?? ''} />
               <span>{String(index + 1).padStart(2, '0')}</span>
+              {isNew ? <span className="tso-card-new">New</span> : null}
             </div>
           ) : (
             <span className="tso-card-num">{String(index + 1).padStart(2, '0')}</span>
           )
           const body = (
             <div className="tso-card-body">
-              <h3>{item.title}</h3>
+              <h3>
+                {item.title}
+                {isNew && !withPhoto ? <span className="tso-card-new">New</span> : null}
+              </h3>
               {item.copy ? <p>{item.copy}</p> : null}
               {item.href && item.cta ? (
                 <span className="text-link">{item.cta} <Arrow /></span>
