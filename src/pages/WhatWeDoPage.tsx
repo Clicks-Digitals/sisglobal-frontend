@@ -377,7 +377,8 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
       firstPreview.current = false
       return
     }
-    if (!tsoPreview && !ictPreview) {
+    // TSO service tabs stay on the hero. ICT previews still open the introduction.
+    if (!ictPreview) {
       window.scrollTo({ top: 0, left: 0 })
       return
     }

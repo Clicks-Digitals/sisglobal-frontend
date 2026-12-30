@@ -28,14 +28,14 @@ import { useImageUrl } from '@/content/store'
 import { techPartners } from '@/data/techPartners'
 import { prefersReducedMotion } from '@/lib/motion'
 
-const heroVideoSrc = '/videos/home-hero.mp4?v=9'
-const heroPosterSrc = '/videos/home-hero-poster.jpg?v=9'
+const heroVideoSrc = '/videos/home-hero.mp4?v=15'
+const heroPosterSrc = '/videos/home-hero-poster.jpg?v=15'
 
 /** Where each business begins in the hero reel: people, then field work, then the data center. */
 const heroCues = [
   { key: 'hcm', at: 0 },
-  { key: 'tso', at: 12.125 },
-  { key: 'ict', at: 33.333 },
+  { key: 'tso', at: 8.083 },
+  { key: 'ict', at: 29.292 },
 ] as const
 
 function unitAt(time: number) {
