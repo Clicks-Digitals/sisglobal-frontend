@@ -352,6 +352,13 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
     navigate(path, { state: { landAtIntroduction: true } })
   }
 
+  const showIntroduction = () => {
+    const show = () => document.getElementById('work-content')?.scrollIntoView({ block: 'start' })
+    show()
+    window.setTimeout(show, 80)
+    window.setTimeout(show, 320)
+  }
+
   useEffect(() => {
     firstInner.current = true
   }, [tsoSection?.id, ictSection?.id])
@@ -360,36 +367,32 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
     if (!activeInner) return
     if (firstInner.current) {
       firstInner.current = false
-      window.scrollTo({ top: 0, left: 0 })
       return
     }
     document.getElementById('work-content')?.scrollIntoView({ block: 'start' })
   }, [activeInner])
 
-  const firstPreview = useRef(true)
+  const previewKey = `${tsoSection?.id ?? ''}:${tsoPreview ?? ''}:${ictSection?.id ?? ''}:${ictPreview ?? ''}`
+  const lastPreview = useRef<string | null>(null)
   useEffect(() => {
     const isOverviewPreview = (isTso && tsoSection?.id === 'overview') || (isIct && ictSection?.id === 'overview')
     if (!isOverviewPreview) {
-      firstPreview.current = true
+      lastPreview.current = null
       return
     }
-    // TSO service tabs stay on the hero, including the first tab opened from another TSO page.
-    if (isTso) {
-      firstPreview.current = false
-      window.scrollTo({ top: 0, left: 0 })
+    // The first view of the overview stays on the banner.
+    if (lastPreview.current === null || lastPreview.current === previewKey) {
+      lastPreview.current = previewKey
       return
     }
-    if (firstPreview.current) {
-      firstPreview.current = false
+    lastPreview.current = previewKey
+    // TSO and ICT service tabs open the introduction, including the overview tab.
+    if (isTso || tsoPreview || ictPreview) {
+      showIntroduction()
       return
     }
-    // ICT previews still open the introduction.
-    if (!ictPreview) {
-      window.scrollTo({ top: 0, left: 0 })
-      return
-    }
-    document.getElementById('work-content')?.scrollIntoView({ block: 'start' })
-  }, [isTso, isIct, tsoPreview, ictPreview, tsoSection?.id, ictSection?.id])
+    window.scrollTo({ top: 0, left: 0 })
+  }, [isTso, isIct, tsoPreview, ictPreview, tsoSection?.id, ictSection?.id, previewKey])
 
   // After the tab that holds it is open (and after the page has gone to its top), go to the section.
   const inTabs = Boolean(innerNav || ictAreaPills)
@@ -454,13 +457,13 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
           }
           if (isTso) {
             const base = `/what-we-do/${fromPath}`
-            if (id === 'overview') {
-              navigate(base)
-              window.scrollTo({ top: 0, left: 0 })
+            const next = id === 'overview' ? base : { pathname: base, hash: id }
+            if (location.pathname === base) {
+              navigate(next, { preventScrollReset: true })
+              showIntroduction()
               return
             }
-            navigate({ pathname: base, hash: id }, { preventScrollReset: true })
-            window.scrollTo({ top: 0, left: 0 })
+            navigate(next, { state: { landAtIntroduction: true } })
             return
           }
           navigate(id === 'overview' ? `/what-we-do/${fromPath}` : `/what-we-do/${fromPath}/${id}`)

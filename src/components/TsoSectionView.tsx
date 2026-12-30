@@ -306,6 +306,7 @@ function Cards({
           const path = item.href?.startsWith('/') ? item.href : undefined
           const hash = !path && item.href ? item.href.replace('#', '') : undefined
           const to = path ?? (hash ? { hash } : undefined)
+          const openIntroduction = Boolean(path?.startsWith('/what-we-do/tso') && !path.includes('#'))
           const isNew = isNewCard(item)
           const media = withPhoto ? (
             <div className="tso-card-media" data-curtain>
@@ -332,7 +333,7 @@ function Cards({
           return (
             <li key={index} className="tso-card">
               {to ? (
-                <Link className="tso-card-link" to={to} preventScrollReset={!path}>
+                <Link className="tso-card-link" to={to} preventScrollReset={!path} state={openIntroduction ? { landAtIntroduction: true } : undefined}>
                   {media}
                   {body}
                 </Link>
@@ -527,7 +528,7 @@ function SectionBody({ block, placement }: { block: SectionBlock; placement: Pla
         <div className="tso-section-cta">
           {block.note ? <p>{block.note}</p> : null}
           {block.link ? (
-            <Link className="button button-primary" to={block.link.to}>
+            <Link className="button button-primary" to={block.link.to} state={block.link.to.startsWith('/what-we-do/tso') && !block.link.to.includes('#') ? { landAtIntroduction: true } : undefined}>
               {block.link.label} <Arrow />
             </Link>
           ) : null}
@@ -749,7 +750,7 @@ function ServicePreview({ block }: { block: PreviewBlock }) {
               </ul>
             ) : null}
             {block.link ? (
-              <Link className="button button-primary" to={block.link.to}>
+              <Link className="button button-primary" to={block.link.to} state={block.link.to.startsWith('/what-we-do/tso') && !block.link.to.includes('#') ? { landAtIntroduction: true } : undefined}>
                 {block.link.label} <Arrow />
               </Link>
             ) : null}

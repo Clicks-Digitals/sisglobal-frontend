@@ -3,9 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import { contactTo } from '@/data/contact'
 
-const tsoInnerPage = /^\/what-we-do\/tso\/(rollout|managed-services|design-optimization|logistics-support)/
-const tsoOverviewPreview = /^(rollout|managed-services|design-optimization|logistics-support)$/
-
 export default function HashScroll() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -28,24 +25,21 @@ export default function HashScroll() {
     const landAtIntroduction = Boolean(
       (location.state as { landAtIntroduction?: boolean } | null)?.landAtIntroduction,
     )
-    // Moving between ICT pages opens the introduction.
-    if (landAtIntroduction && pathChanged) {
+    const showIntroduction = () => {
       const show = () => document.getElementById('work-content')?.scrollIntoView({ block: 'start' })
       show()
       // The page's height settles as it draws, so the introduction is lined up again once that is done.
       timers.push(window.setTimeout(show, 80), window.setTimeout(show, 320))
+    }
+    // Moving between ICT pages opens the introduction.
+    if (landAtIntroduction && pathChanged) {
+      showIntroduction()
       return restore
     }
-    if (tsoInnerPage.test(location.pathname)) {
-      if (!pathChanged) return restore
-      window.scrollTo({ top: 0, left: 0 })
-      timers.push(window.setTimeout(() => window.scrollTo({ top: 0, left: 0 }), 80))
-      return restore
-    }
-    // TSO service tabs stay on the hero, including when they are opened from another TSO page.
-    if (location.pathname === '/what-we-do/tso' && tsoOverviewPreview.test(id)) {
-      window.scrollTo({ top: 0, left: 0 })
-      timers.push(window.setTimeout(() => window.scrollTo({ top: 0, left: 0 }), 80))
+    // Links between TSO pages also open the introduction. A section address still jumps to that section.
+    const tsoPage = (value: string) => value === '/what-we-do/tso' || value.startsWith('/what-we-do/tso/')
+    if (pathChanged && tsoPage(previous) && tsoPage(location.pathname) && !id) {
+      showIntroduction()
       return restore
     }
     if (!id) {
