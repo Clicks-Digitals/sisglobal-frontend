@@ -373,11 +373,17 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
       firstPreview.current = true
       return
     }
+    // TSO service tabs stay on the hero, including the first tab opened from another TSO page.
+    if (isTso) {
+      firstPreview.current = false
+      window.scrollTo({ top: 0, left: 0 })
+      return
+    }
     if (firstPreview.current) {
       firstPreview.current = false
       return
     }
-    // TSO service tabs stay on the hero. ICT previews still open the introduction.
+    // ICT previews still open the introduction.
     if (!ictPreview) {
       window.scrollTo({ top: 0, left: 0 })
       return
@@ -454,6 +460,7 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
               return
             }
             navigate({ pathname: base, hash: id }, { preventScrollReset: true })
+            window.scrollTo({ top: 0, left: 0 })
             return
           }
           navigate(id === 'overview' ? `/what-we-do/${fromPath}` : `/what-we-do/${fromPath}/${id}`)

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { contactTo } from '@/data/contact'
 
 const tsoInnerPage = /^\/what-we-do\/tso\/(rollout|managed-services|design-optimization|logistics-support)/
+const tsoOverviewPreview = /^(rollout|managed-services|design-optimization|logistics-support)$/
 
 export default function HashScroll() {
   const location = useLocation()
@@ -27,7 +28,7 @@ export default function HashScroll() {
     const landAtIntroduction = Boolean(
       (location.state as { landAtIntroduction?: boolean } | null)?.landAtIntroduction,
     )
-    // Moving between ICT pages opens the introduction, the same way TSO section changes do.
+    // Moving between ICT pages opens the introduction.
     if (landAtIntroduction && pathChanged) {
       const show = () => document.getElementById('work-content')?.scrollIntoView({ block: 'start' })
       show()
@@ -37,6 +38,12 @@ export default function HashScroll() {
     }
     if (tsoInnerPage.test(location.pathname)) {
       if (!pathChanged) return restore
+      window.scrollTo({ top: 0, left: 0 })
+      timers.push(window.setTimeout(() => window.scrollTo({ top: 0, left: 0 }), 80))
+      return restore
+    }
+    // TSO service tabs stay on the hero, including when they are opened from another TSO page.
+    if (location.pathname === '/what-we-do/tso' && tsoOverviewPreview.test(id)) {
       window.scrollTo({ top: 0, left: 0 })
       timers.push(window.setTimeout(() => window.scrollTo({ top: 0, left: 0 }), 80))
       return restore
