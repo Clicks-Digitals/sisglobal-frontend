@@ -36,9 +36,15 @@ export default function HashScroll() {
       showIntroduction()
       return restore
     }
-    // Links between TSO pages also open the introduction. A section address still jumps to that section.
-    const tsoPage = (value: string) => value === '/what-we-do/tso' || value.startsWith('/what-we-do/tso/')
-    if (pathChanged && tsoPage(previous) && tsoPage(location.pathname) && !id) {
+    // The main TSO overview opens on the hero, including when it is opened again from the navbar.
+    if (location.pathname === '/what-we-do/tso' && !id) {
+      window.scrollTo({ top: 0, left: 0 })
+      timers.push(window.setTimeout(() => window.scrollTo({ top: 0, left: 0 }), 80))
+      return restore
+    }
+    // Links between TSO service pages open the introduction. A section address still jumps to that section.
+    const tsoServicePage = (value: string) => value.startsWith('/what-we-do/tso/')
+    if (pathChanged && tsoServicePage(location.pathname) && previous.startsWith('/what-we-do/tso') && !id) {
       showIntroduction()
       return restore
     }

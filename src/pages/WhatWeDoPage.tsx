@@ -386,8 +386,12 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
       return
     }
     lastPreview.current = previewKey
-    // TSO and ICT service tabs open the introduction, including the overview tab.
-    if (isTso || tsoPreview || ictPreview) {
+    // The main TSO overview stays on the hero. Service tabs open the introduction.
+    if (isTso && !tsoPreview) {
+      window.scrollTo({ top: 0, left: 0 })
+      return
+    }
+    if (tsoPreview || ictPreview) {
       showIntroduction()
       return
     }
@@ -458,6 +462,11 @@ function WorkPage({ fromPath }: { fromPath: ServiceKey }) {
           if (isTso) {
             const base = `/what-we-do/${fromPath}`
             const next = id === 'overview' ? base : { pathname: base, hash: id }
+            if (id === 'overview') {
+              navigate(base)
+              window.scrollTo({ top: 0, left: 0 })
+              return
+            }
             if (location.pathname === base) {
               navigate(next, { preventScrollReset: true })
               showIntroduction()
