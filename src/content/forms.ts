@@ -4,7 +4,7 @@
  * behave as they always have.
  */
 
-const API_URL = (import.meta.env.PROD ? 'https://sisglobal.clicksdev.com/api' : import.meta.env.VITE_API_URL)?.replace(/\/+$/, '')
+import { API_URL } from '@/content/api'
 
 export const FORM_FAILED = 'We could not send this just now. Please try again in a moment.'
 

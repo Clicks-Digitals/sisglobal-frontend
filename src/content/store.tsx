@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
+import { API_URL } from '@/content/api'
 import { defaultNavigation, defaultSettings, isHiddenPath } from '@/content/chrome'
 import { defaultDocuments } from '@/content/defaults'
 import { imageUrl } from '@/content/images'
@@ -25,7 +26,6 @@ import { brandForPath, brandLogos } from '@/data/brand'
  * working, unchanged, when the API is not configured or cannot be reached.
  */
 
-export const API_URL = (import.meta.env.PROD ? 'https://sisglobal.clicksdev.com/api' : import.meta.env.VITE_API_URL)?.replace(/\/+$/, '')
 const CACHE_KEY = 'sis-content'
 const PREVIEW_KEY = 'sis-content-preview'
 const PREVIEW_PARAM = 'cms-preview'

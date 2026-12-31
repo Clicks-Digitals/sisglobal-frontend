@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { defaultSettings } from '@/content/chrome'
-import { API_URL, useImageUrl, useIsHidden, useIsPreview, useSeo, useSettings } from '@/content/store'
+import { API_URL } from '@/content/api'
+import { useImageUrl, useIsHidden, useIsPreview, useSeo, useSettings } from '@/content/store'
 import { useNotFound } from '@/lib/pageStatus'
 
 /*
