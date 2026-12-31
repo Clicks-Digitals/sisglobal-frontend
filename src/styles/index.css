@@ -8647,3 +8647,33 @@ a.about-card:hover { border-color: var(--navy); }
     margin-right: 0;
   }
 }
+
+/* Not found (404) */
+.not-found-page {
+  display: flex;
+  align-items: center;
+  min-height: min(70dvh, 640px);
+  padding: 140px 0 96px;
+}
+
+.not-found-inner {
+  max-width: 720px;
+}
+
+.not-found-inner h1 {
+  margin: 0 0 16px;
+  color: var(--navy);
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.1;
+}
+
+.not-found-inner > p:not(.eyebrow) {
+  margin: 0 0 32px;
+  font-size: 1.125rem;
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

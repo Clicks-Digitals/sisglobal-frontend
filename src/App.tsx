@@ -15,6 +15,7 @@ import IndustriesPage from '@/pages/IndustriesPage'
 import IndustryDetailPage from '@/pages/IndustryDetailPage'
 import InsightDetailPage from '@/pages/InsightDetailPage'
 import InsightKindPage from '@/pages/InsightKindPage'
+import NotFoundPage from '@/pages/NotFoundPage'
 import VacanciesPage from '@/pages/VacanciesPage'
 import VacancyDetailPage from '@/pages/VacancyDetailPage'
 import WhatWeDoPage from '@/pages/WhatWeDoPage'
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="/insights/:id" element={<InsightDetailPage />} />
           <Route path="/vacancies" element={<VacanciesPage />} />
           <Route path="/vacancies/:id" element={<VacancyDetailPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </SiteGate>
         <SiteFooter />

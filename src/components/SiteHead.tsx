@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { defaultSettings } from '@/content/chrome'
-import { useImageUrl, useIsHidden, useIsPreview, useSeo, useSettings } from '@/content/store'
+import { API_URL, useImageUrl, useIsHidden, useIsPreview, useSeo, useSettings } from '@/content/store'
+import { useNotFound } from '@/lib/pageStatus'
 
 /*
  * Keeps the page's <head> in step with what is saved in the CMS: the title and
@@ -79,6 +80,26 @@ export default function SiteHead() {
   const imageUrl = useImageUrl()
   const isHidden = useIsHidden()
   const preview = useIsPreview()
+  const notFound = useNotFound()
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  const ownTitle = seo?.pages[path]?.title
+  // A page with no meta title is named after itself. The API decides the name, as it
+  // does for the copy the server sends (middleware.ts), so the two always agree.
+  const [named, setNamed] = useState<{ path: string; title: string } | null>(null)
+
+  useEffect(() => {
+    if (ownTitle || notFound || !API_URL || path === '/') return
+    let live = true
+    fetch(`${API_URL}/seo/head/?path=${encodeURIComponent(path)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((head: { status?: number; title?: string } | null) => {
+        if (live && head?.status === 200 && head.title) setNamed({ path, title: head.title })
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [path, ownTitle, notFound])
 
   const { siteName } = settings.general
   const iconUrl = imageUrl(settings.general.favicon)
@@ -86,15 +107,25 @@ export default function SiteHead() {
   const tagManagerId = settings.integrations?.tagManagerId ?? ''
 
   useEffect(() => {
-    const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+    if (notFound) {
+      const suffix = seo?.global.titleSuffix
+      document.title = suffix ? `Page not found${suffix}` : siteName
+      setMeta('name', 'robots', 'noindex, nofollow')
+      setCanonical(undefined)
+      setMeta('property', 'og:url', undefined)
+      return
+    }
     const page = seo?.pages[path]
-    const title = page?.title ? `${page.title}${seo?.global.titleSuffix ?? ''}` : siteName
-    if (document.title !== title) document.title = title
+    const fallback = named?.path === path ? named.title : path === '/' ? siteName : undefined
+    // Until the page's own name arrives, the title the server sent is kept.
+    const title = page?.title ? `${page.title}${seo?.global.titleSuffix ?? ''}` : fallback
+    if (title && document.title !== title) document.title = title
     if (!seo) {
       // A website name saved under Settings reaches shared links before any SEO setting is saved.
-      const named = siteName !== defaultSettings.general.siteName ? siteName : undefined
-      setMeta('property', 'og:site_name', named)
-      setMeta('property', 'og:title', named)
+      const customName = siteName !== defaultSettings.general.siteName ? siteName : undefined
+      setMeta('property', 'og:site_name', customName)
+      setMeta('property', 'og:title', customName)
+      setMeta('name', 'robots', undefined)
       return
     }
 
@@ -112,12 +143,12 @@ export default function SiteHead() {
     setCanonical(address || undefined)
     setMeta('property', 'og:type', 'website')
     setMeta('property', 'og:site_name', siteName)
-    setMeta('property', 'og:title', page?.ogTitle || page?.title || siteName)
+    setMeta('property', 'og:title', page?.ogTitle || page?.title || fallback?.replace(seo.global.titleSuffix, '') || siteName)
     setMeta('property', 'og:description', page?.ogDescription || description)
     setMeta('property', 'og:url', address || undefined)
     setMeta('property', 'og:image', image)
     setMeta('name', 'twitter:card', image ? 'summary_large_image' : 'summary')
-  }, [pathname, seo, siteName, imageUrl, isHidden])
+  }, [path, seo, siteName, imageUrl, isHidden, notFound, named])
 
   useEffect(() => {
     setIcon(iconUrl)
